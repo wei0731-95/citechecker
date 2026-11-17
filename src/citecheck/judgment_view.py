@@ -10,6 +10,7 @@ STATUS_MESSAGE = {
     "failed": "這份裁判的爭點整理沒有成功，請直接閱讀下方原文。",
     "too_long": "這份裁判太長，本工具沒有整理爭點，請直接閱讀下方原文。",
 }
+DROPPED_MESSAGE = "另有 {n} 個爭點的整理與原文對不上，沒有顯示。"
 RULING_MESSAGE = "這是裁定，通常只有最高法院的理由，不提供爭點對照。"
 NOT_FOUND_MESSAGE = "在最高法院民事裁判的公開資料中查不到這個字號。"
 AI_NOTE = "爭點對照表由 AI 依裁判原文整理，可能有遺漏或誤讀；每一格都附原文，請以原文為準。"
@@ -43,9 +44,12 @@ def build_view(con: sqlite3.Connection, f: Found) -> dict:
     status = stored["status"] if stored else None
     table = None
     plaintiff = None
+    dropped_message = None
     if stored and status == "ok":
         res = stored["result"]
         plaintiff = res.get("plaintiff")
+        if res.get("dropped_count", 0) > 0:
+            dropped_message = DROPPED_MESSAGE.format(n=res["dropped_count"])
         table = []
         for it in res["issues"]:
             cells = []
@@ -71,5 +75,5 @@ def build_view(con: sqlite3.Connection, f: Found) -> dict:
         "paras": [paras[k] for k in sorted(paras)], "is_judgment": is_judgment,
         "status": status, "status_message": STATUS_MESSAGE.get(status), "table": table, "columns": columns,
         "model": stored["model"] if stored else None, "prompt_version": ISSUES_PROMPT_VERSION,
-        "has_segments": bool(segs), "ruling_message": RULING_MESSAGE,
+        "has_segments": bool(segs), "dropped_message": dropped_message, "ruling_message": RULING_MESSAGE,
     }

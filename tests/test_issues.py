@@ -212,3 +212,44 @@ def test_write_samples(con, tmp_path):
     I.write_samples(con, MockClient(raw(good())), tmp_path / "out", n=5, seed=1)
     assert (tmp_path / "out" / "_summary.md").read_text(encoding="utf-8").count("ok 1") == 1
     assert list((tmp_path / "out").glob("TPSV_*.md"))
+
+
+# ---------------------------------------------------------------- SPEC_V5 Phase J
+def two_issues(second):
+    d = good()
+    d["issues"].append({**good()["issues"][0], **second})
+    return d
+
+
+def test_j1_only_the_bad_issue_is_dropped(con):
+    jid = add(con)
+    bad = {"title": "第二個", "appellant": {"summary": "主張", "paras": [3]}}      # 原審 paragraph in the 上訴人 cell
+    c = MockClient(raw(two_issues(bad)))
+    assert I.ensure_issues(con, jid, c) == "ok" and c.api_calls == 1
+    r = I.load_issues(con, jid)["result"]
+    assert len(r["issues"]) == 1 and r["dropped_count"] == 1
+    assert I.parse_issues(raw(two_issues(bad)), inp(con, jid))["dropped"][0]["n"] == 2
+
+
+def test_j1_all_issues_bad_rejects_and_retries(con):
+    jid = add(con)
+    bad = good()
+    bad["issues"][0]["appellant"] = {"summary": "主張", "paras": [3]}
+    c = MockClient(raw(bad))
+    assert I.ensure_issues(con, jid, c) == "failed" and c.api_calls == 2
+
+
+def test_j2_favors_without_a_supreme_cell_drops_the_issue(con):
+    d = two_issues({"title": "第二個", "supreme_court": None, "supreme_vs_lower": "NOT_ADDRESSED",
+                    "favors": "APPELLANT"})
+    r = I.parse_issues(raw(d), inp(con, add(con)))
+    assert len(r["issues"]) == 1 and "favors" in r["dropped"][0]["reason"]
+    ok = two_issues({"title": "第二個", "supreme_court": None, "supreme_vs_lower": "NOT_ADDRESSED", "favors": "NONE"})
+    assert len(I.parse_issues(raw(ok), inp(con, "TPSV,115,台上,1,20260101,1"))["issues"]) == 2
+
+
+def test_j3_summary_reports_dropped_issues(con, tmp_path):
+    add(con)
+    bad = {"title": "第二個", "appellant": {"summary": "主張", "paras": [3]}}
+    I.write_samples(con, MockClient(raw(two_issues(bad))), tmp_path / "o", n=3, seed=1)
+    assert "被丟掉的爭點：1 個（1 份）" in (tmp_path / "o" / "_summary.md").read_text(encoding="utf-8")

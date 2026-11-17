@@ -240,3 +240,22 @@ def test_report_link_only_in_web_version(env, tmp_path):
     rep = build_report(brief, "x", con, lex, None)
     con.close()
     assert "看這件裁判的各方主張整理" not in render_html(rep)
+
+
+# ---------------------------------------------------------------- SPEC_V5 J3
+def _dropped(db, n):
+    con = connect(db)
+    r = json.loads(con.execute("select result_json from judgment_issues where jid=?", (JID,)).fetchone()[0])
+    r["dropped_count"] = n
+    con.execute("update judgment_issues set result_json=? where jid=?", (json.dumps(r, ensure_ascii=False), JID))
+    con.commit()
+    con.close()
+
+
+def test_j3_dropped_message(env):
+    s, db = env
+    store(db, MockClient(ai()))
+    _dropped(db, 2)
+    assert "另有 2 個爭點的整理與原文對不上，沒有顯示。" in get(s, JID)[1]
+    _dropped(db, 0)
+    assert "沒有顯示" not in get(s, JID)[1]

@@ -84,6 +84,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 <td data-label="{{ v.columns[4] }}">本院：{{ it.vs }}<br>有利：{{ it.favors }}</td>
 </tr>{% endfor %}
 </tbody></table>
+{% if v.dropped_message %}<p class="msg">{{ v.dropped_message }}</p>{% endif %}
 {% elif v.status_message %}
 <p class="msg">{{ v.status_message }}</p>
 {% else %}

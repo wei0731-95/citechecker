@@ -105,9 +105,42 @@ def _len(s: str) -> int:
     return len(re.sub(r"\s", "", s))
 
 
+def _issue_problem(n: int, it: _Issue, inp: IssuesInput) -> str | None:
+    """None when issue n passes every per-issue rule; otherwise the reason (for the failure log)."""
+    if not 1 <= _len(it.title) <= MAX_TITLE:
+        return f"issue {n}: bad title length"
+    if it.supreme_vs_lower not in VS or it.favors not in FAVORS:
+        return f"issue {n}: bad enum"
+    filled = 0
+    for k in CELLS:
+        c = getattr(it, k)
+        if c is None:
+            continue
+        filled += 1
+        if not 1 <= _len(c.summary) <= MAX_SUMMARY:
+            return f"issue {n}.{k}: bad summary length"
+        if not c.paras:
+            return f"issue {n}.{k}: no paragraph cited"
+        for p in c.paras:
+            if p not in inp.speakers:
+                return f"issue {n}.{k}: paragraph {p} does not exist"
+            if inp.speakers[p] not in ALLOWED[k]:
+                return f"issue {n}.{k}: paragraph {p} is spoken by {inp.speakers[p].value}"
+    if filled < 2:
+        return f"issue {n}: fewer than two cells filled"
+    if it.supreme_court is None and it.supreme_vs_lower != "NOT_ADDRESSED":
+        return f"issue {n}: no 本院 cell but supreme_vs_lower={it.supreme_vs_lower}"
+    if it.supreme_court is None and it.favors != "NONE":                      # SPEC_V5 J2
+        return f"issue {n}: no 本院 cell but favors={it.favors}"
+    return None
+
+
 def parse_issues(raw: str, inp: IssuesInput) -> dict:
-    """Validated result {plaintiff, issues:[{title, <cells>, supreme_vs_lower, favors, notes}]} with paragraph
-    numbers still as numbers. Raises ValueError on any I3 violation."""
+    """Validated result {plaintiff, issues, dropped}; paragraph numbers are still numbers.
+
+    The whole response is rejected (ValueError) for broken JSON, a bad plaintiff, 0 or more than 6 issues,
+    or when no issue is valid. Otherwise only the issues that break a per-issue rule are dropped (SPEC_V5 J1);
+    their reasons are in `dropped`."""
     s = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw or "").strip())
     a, b = s.find("{"), s.rfind("}")
     if a < 0 or b < a:
@@ -121,32 +154,14 @@ def parse_issues(raw: str, inp: IssuesInput) -> dict:
     if not 1 <= len(resp.issues) <= MAX_ISSUES:
         raise ValueError(f"issue count {len(resp.issues)}")
     has_reversal = "廢棄" in inp.main
-    out = []
+    out, dropped = [], []
     for n, it in enumerate(resp.issues, 1):
-        if not 1 <= _len(it.title) <= MAX_TITLE:
-            raise ValueError(f"issue {n}: bad title length")
-        if it.supreme_vs_lower not in VS or it.favors not in FAVORS:
-            raise ValueError(f"issue {n}: bad enum")
-        cells = {}
-        for k in CELLS:
-            c = getattr(it, k)
-            if c is None:
-                cells[k] = None
-                continue
-            if not 1 <= _len(c.summary) <= MAX_SUMMARY:
-                raise ValueError(f"issue {n}.{k}: bad summary length")
-            if not c.paras:
-                raise ValueError(f"issue {n}.{k}: no paragraph cited")
-            for p in c.paras:
-                if p not in inp.speakers:
-                    raise ValueError(f"issue {n}.{k}: paragraph {p} does not exist")
-                if inp.speakers[p] not in ALLOWED[k]:
-                    raise ValueError(f"issue {n}.{k}: paragraph {p} is spoken by {inp.speakers[p].value}")
-            cells[k] = {"summary": c.summary.strip(), "paras": list(dict.fromkeys(c.paras))}
-        if sum(v is not None for v in cells.values()) < 2:
-            raise ValueError(f"issue {n}: fewer than two cells filled")
-        if cells["supreme_court"] is None and it.supreme_vs_lower != "NOT_ADDRESSED":
-            raise ValueError(f"issue {n}: no 本院 cell but supreme_vs_lower={it.supreme_vs_lower}")
+        problem = _issue_problem(n, it, inp)
+        if problem:
+            dropped.append({"n": n, "reason": problem})
+            continue
+        cells = {k: ({"summary": getattr(it, k).summary.strip(), "paras": list(dict.fromkeys(getattr(it, k).paras))}
+                     if getattr(it, k) else None) for k in CELLS}
         notes = []
         if cells["lower_court"] is None and it.supreme_vs_lower != "NOT_ADDRESSED":
             notes.append(NOTE_LOWER_EMPTY)
@@ -154,7 +169,9 @@ def parse_issues(raw: str, inp: IssuesInput) -> dict:
             notes.append(NOTE_NO_REVERSAL)
         out.append({"title": it.title.strip(), **cells, "supreme_vs_lower": it.supreme_vs_lower,
                     "favors": it.favors, "notes": notes})
-    return {"plaintiff": resp.plaintiff, "issues": out}
+    if not out:
+        raise ValueError("no valid issue: " + "; ".join(d["reason"] for d in dropped))
+    return {"plaintiff": resp.plaintiff, "issues": out, "dropped": dropped}
 
 
 def call_issues(client, inp: IssuesInput) -> dict | None:
@@ -162,7 +179,10 @@ def call_issues(client, inp: IssuesInput) -> dict | None:
     for _ in range(2):
         raw = client.complete(ISSUES_SYSTEM_PROMPT, inp.user, max_tokens=ISSUES_MAX_TOKENS)
         try:
-            return parse_issues(raw, inp)
+            res = parse_issues(raw, inp)
+            for d in res["dropped"]:                                  # SPEC_V5 J1
+                _log_failure(d["reason"], raw)
+            return res
         except ValueError as e:
             _log_failure(str(e), raw)
             forget = getattr(client, "forget", None)
@@ -234,6 +254,7 @@ def ensure_issues(con: sqlite3.Connection, jid: str, client) -> str | None:
         "plaintiff_ai": res["plaintiff"],
         "plaintiff_rule": rule.value if rule else None,
         "plaintiff": plaintiff_agreed(res["plaintiff"], rule),
+        "dropped_count": len(res["dropped"]),
         "issues": [{**it, **{k: ({"summary": it[k]["summary"], "paras": [inp.idx[p] for p in it[k]["paras"]]}
                                  if it[k] else None) for k in CELLS}} for it in res["issues"]],
     }
@@ -283,6 +304,7 @@ def write_samples(con: sqlite3.Connection, client, out_dir, n: int = 20, seed: i
     total_issues = 0
     notes = {NOTE_LOWER_EMPTY: 0, NOTE_NO_REVERSAL: 0}
     plaintiff_diff = plaintiff_agree = plaintiff_undecided = 0
+    dropped_total = dropped_docs = 0
     for jid in jids:
         status = ensure_issues(con, jid, client) or "no_segments"
         status_count[status] = status_count.get(status, 0) + 1
@@ -290,6 +312,9 @@ def write_samples(con: sqlite3.Connection, client, out_dir, n: int = 20, seed: i
         if status == "ok":
             stored = load_issues(con, jid)["result"]
             lines.append(format_text(jid, stored, segments_of(con, jid)))
+            dc = stored.get("dropped_count", 0)
+            dropped_total += dc
+            dropped_docs += dc > 0
             its = stored["issues"]
             n_issues[len(its)] = n_issues.get(len(its), 0) + 1
             for it in its:
@@ -312,6 +337,7 @@ def write_samples(con: sqlite3.Connection, client, out_dir, n: int = 20, seed: i
          f"- API 呼叫次數：{calls}，快取命中：{getattr(client, 'cache_hits', None)}，耗時 {time.time() - t0:.0f} 秒",
          "- 爭點數分布：" + "、".join(f"{k} 個 {v} 份" for k, v in sorted(n_issues.items())),
          "- 各欄空白比例：" + "、".join(f"{k} {blank[k] / total_issues:.0%}" for k in CELLS) if total_issues else "- 無成功結果",
+         f"- 被丟掉的爭點：{dropped_total} 個（{dropped_docs} 份）",
          f"- 註記次數：原審欄空白 {notes[NOTE_LOWER_EMPTY]}、主文未廢棄卻有 DISAGREE {notes[NOTE_NO_REVERSAL]}",
          f"- 第一審原告：AI 與規則一致 {plaintiff_agree}、不一致 {plaintiff_diff}、其餘（任一方無法判斷）{plaintiff_undecided}"]
     text = "\n".join(s)
