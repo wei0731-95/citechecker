@@ -219,6 +219,51 @@ def eval_suggest(rows: list[dict], con: sqlite3.Connection, lex: Lexicon) -> dic
             "top20": sum(1 for r in ranks if r is not None and r <= 20)}
 
 
+def eval_suggest_llm(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client) -> tuple[dict, list[dict]]:
+    """SPEC_V3 V4: each COURT_HOLDING citation goes through the full G2 flow (steps 2-5) as if its
+    number could not be found. The gold jid is NOT skipped. -> (metrics, rows whose jid is not gold)."""
+    from .index import IndexNotReady, has_fts, indexed_version
+    from .models import JudgmentStatus
+    from .segment import SEGMENT_RULES_VERSION
+    from .suggest import apply_suggestions
+
+    if indexed_version(con) != SEGMENT_RULES_VERSION or not has_fts(con):
+        raise IndexNotReady("沒有全文索引")
+    total = listed_any = gold_hit = n_listed = 0
+    extra: list[dict] = []
+    for row in rows:
+        report = build_report(row["brief_text"], row["id"], con, lex, None)
+        for g in row["citations"]:
+            if g["type"] != "JUDGMENT" or g.get("gold_l2") != "COURT_HOLDING" or not g.get("gold_jid"):
+                continue
+            total += 1
+            span = _locate(g["raw"], report.normalized_text, row["brief_text"])
+            hit = _match(span, "JUDGMENT", report.judgments) if span else None
+            if hit is None:
+                continue
+            # treated as "number not found": no jid, so nothing is skipped
+            c = hit.model_copy(update={"status": JudgmentStatus.NOT_FOUND_IN_SCOPE, "jid": None,
+                                       "l2_label": L2Label.NOT_RUN, "similar": []})
+            apply_suggestions([c], con, client)
+            listed_any += bool(c.similar)
+            gold_hit += any(s.jid == g["gold_jid"] for s in c.similar)
+            n_listed += len(c.similar)
+            extra += [{"item_id": row["id"], "claim": c.claim_sentence, "jid": s.jid, "display": s.display,
+                       "passage": s.passage, "confidence": s.confidence}
+                      for s in c.similar if s.jid != g["gold_jid"]]
+    metrics = {"items": total, "items_with_any": listed_any, "gold_in_similar": gold_hit,
+               "listed": n_listed, "listed_not_gold": len(extra)}
+    return metrics, extra
+
+
+def write_suggest_results(metrics: dict, extra: list[dict], out_dir: Path) -> None:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "suggest_metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "suggest_extra.jsonl").write_text(
+        "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in extra), encoding="utf-8")
+
+
 def eval_retrieval(rows: list[dict], con: sqlite3.Connection, lex: Lexicon) -> dict:
     """Where does the gold passage land in the BM25 ranking? (no API; needs build-index)"""
     from .index import load_passages

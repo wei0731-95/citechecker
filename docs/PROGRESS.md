@@ -432,3 +432,34 @@
 
 ## 顯示調整：未做內容比對的判決標籤（使用者要求）
 FOUND 但 `l2_label=NOT_RUN` 的判決，標籤由「無法查核」改為「僅確認字號」（仍是灰色、摘要仍算在「無法查核」，說明文字不變）。這偏離 SPEC_V2 §11.3 逐字的標籤文字，原因是使用者覺得「無法查核」配「查得到這個字號」容易誤會。`report.py` 的 `ID_ONLY_LABEL`；圖例多一個標籤；`tests/test_display.py` 加一項測試。333 項測試通過。
+
+## SPEC_V3 Phase V（只完成不需要 API 的部分；依 SPEC_V2 §1.6 第 4 點停下）
+
+### 1. 完成了什麼
+- V4 第 1 點：`citecheck eval-suggest` 新增 `--with-llm` 與 `--out`。實作在 `evaluate.eval_suggest_llm`：
+  - 對金標 L2 為 `COURT_HOLDING` 的每一題，把它當成「字號查不到」（狀態設為 `NOT_FOUND_IN_SCOPE`、`jid` 清空，所以不略過金標裁判），再跑 `suggest.apply_suggestions` 的完整流程（G2 第 2–5 步）。
+  - 輸出 `suggest_metrics.json`：題數、至少列出 1 筆的題數、金標裁判在列出結果中的題數、列出總筆數、其中不是金標的筆數。
+  - 輸出 `suggest_extra.jsonl`：每筆一行，欄位 `item_id`、`claim`、`jid`、`display`、`passage`、`confidence`。
+- V4 的測試：`tests/test_phase_g.py::test_v4_eval_suggest_with_llm_counts_gold_and_extra`，用 `MockClient` 測一題，金標命中 1 筆、額外 1 筆。
+- 沒有設定 API 環境變數時，`--with-llm` 印出缺少的變數並以代碼 2 結束；沒給 `--out` 也以代碼 2 結束。兩者都在 Docker 實際跑過。
+
+### 2. 我做的解讀
+1. `apply_suggestions` 每題單獨呼叫，傳入的只有這一筆引用。所以清理主張句時，只會去掉這一筆的字號，不會去掉同一句中其他判決的字號。這樣可以避免同一段書狀裡其他「查不到」的引用也觸發 API 呼叫。
+2. 抽不到對應引用的題目照樣算在題數裡，視為沒有列出任何結果。
+
+### 3. 被調整預期值的既有測試
+無。
+
+### 4. pytest
+334 項通過（新增 1 項；其餘是 Phase H 之後另外的 commit 加的）。
+
+### 5. 評測數字
+沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITECHECK_MODEL`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`。
+
+### 6. 沒做或沒驗證的事（全部需要 API，**未執行**）
+- V1 放行檢查重跑（`eval/results_v3`），包括 C04 之後的標籤。
+- V2 第一版測試集（`eval/results_v3_v1`）。
+- V3 轉述句整理樣本（`prep-samples`）。
+- V4 第 2–5 點：對 v2 執行 `--with-llm`、AI 複核 `suggest_extra.jsonl`、相近裁判精確率。
+- V5 網頁含內容比對的流程。
+- 設定好環境變數後，從 V1 接著做。SPEC_V4（裁判的各方主張整理）已定稿，排在 Phase V 之後。

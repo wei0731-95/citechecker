@@ -35,11 +35,39 @@ def build_index_cmd(rebuild: bool = typer.Option(False, "--rebuild", help="清�
 
 
 @app.command("eval-suggest")
-def eval_suggest_cmd(testset: Path, db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑")):
-    """金標為 COURT_HOLDING 的題目：只用主張句查全文索引，金標裁判落在前 5／20 名的題數（不呼叫 API）。"""
-    from .evaluate import eval_suggest, load_testset
+def eval_suggest_cmd(testset: Path, db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑"),
+                     with_llm: bool = typer.Option(False, "--with-llm", help="跑完整的相近裁判流程（需要 API）"),
+                     out: Path = typer.Option(None, "--out", help="--with-llm 的輸出資料夾")):
+    """金標為 COURT_HOLDING 的題目：只用主張句查全文索引，金標裁判落在前 5／20 名的題數（不呼叫 API）。
+
+    加 --with-llm：把每題當成「字號查不到」，跑完整的相近裁判流程（SPEC_V3 V4），結果寫到 --out。"""
+    from .evaluate import eval_suggest, eval_suggest_llm, load_testset, write_suggest_results
     from .extract import build_lexicon
     from .index import IndexNotReady
+
+    if with_llm:
+        from .llm import CachingClient, LLMConfigError, client_from_env
+        if out is None:
+            typer.echo("加上 --with-llm 時必須指定 --out。", err=True)
+            raise typer.Exit(2)
+        try:
+            base = client_from_env()
+        except LLMConfigError as e:
+            typer.echo(f"{e}。請設定後再執行，或拿掉 --with-llm。", err=True)
+            raise typer.Exit(2)
+        client = CachingClient(base, base.model)
+        con = connect(db)
+        lex = build_lexicon(con, Path("data/law_aliases.json"), Path("data/case_words_tps_civil.json"))
+        try:
+            m, extra = eval_suggest_llm(load_testset(testset), con, lex, client)
+        except IndexNotReady as e:
+            typer.echo(str(e), err=True)
+            raise typer.Exit(2)
+        write_suggest_results(m, extra, out)
+        typer.echo(f"題數 {m['items']}；至少列出 1 筆 {m['items_with_any']} 題；金標裁判在列出結果中 {m['gold_in_similar']} 題"
+                   f"（AI 標註，未經人工複核）")
+        typer.echo(f"列出 {m['listed']} 筆，其中不是金標裁判 {m['listed_not_gold']} 筆；已輸出至 {out}")
+        return
 
     con = connect(db)
     lex = build_lexicon(con, Path("data/law_aliases.json"), Path("data/case_words_tps_civil.json"))

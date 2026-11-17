@@ -248,3 +248,33 @@ def test_api_cap_stops_suggestions(con):
     client.calls = [("x", "y")] * 120                                # already at MAX_API_CALLS_PER_CHECK
     stats = run(con, [c], client)
     assert c.similar == [] and stats.skipped_by_cap == 1
+
+
+# ---------------------------------------------------------------- SPEC_V3 V4: eval-suggest --with-llm
+def test_v4_eval_suggest_with_llm_counts_gold_and_extra(con, tmp_path):
+    from citecheck.evaluate import eval_suggest_llm, write_suggest_results
+    from citecheck.extract import Lexicon
+    from citecheck.llm import MockClient
+    from citecheck.segment import SEGMENT_RULES_VERSION
+
+    gold = "TPSV,110,台上,1,20210101,1"
+    add(con, gold, CLAIM + "。甲甲甲。", year=110, no=1)
+    add(con, "TPSV,111,台上,2,20220101,1", CLAIM + "。乙乙乙。", year=111, no=2)
+    con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('segment_rules_version', ?)", (str(SEGMENT_RULES_VERSION),))
+    con.commit()
+    build_fts(con)
+    row = {"id": "A01", "brief_text": CLAIM + "，最高法院110年度台上字第1號判決意旨參照。",
+           "citations": [{"type": "JUDGMENT", "raw": "最高法院110年度台上字第1號判決", "gold_status": "FOUND",
+                          "gold_jid": gold, "gold_l2": "COURT_HOLDING"}]}
+    both = json.dumps({"results": [{"id": 1, "relation": "SUPPORTS", "confidence": 0.9},
+                                   {"id": 2, "relation": "SUPPORTS", "confidence": 0.85}]})
+    m = MockClient([both, '{"quoted":[]}'])
+    metrics, extra = eval_suggest_llm([row], con, Lexicon({}, {}, {"台上"}), m)
+    assert metrics == {"items": 1, "items_with_any": 1, "gold_in_similar": 1, "listed": 2, "listed_not_gold": 1}
+    assert [e["jid"] for e in extra] == ["TPSV,111,台上,2,20220101,1"]
+    assert extra[0]["item_id"] == "A01" and CLAIM in extra[0]["claim"] and extra[0]["confidence"] in (0.9, 0.85)
+    assert sum(1 for s, _ in m.calls if s == SYSTEM_PROMPT) == 1              # one comparison call, gold not skipped
+    write_suggest_results(metrics, extra, tmp_path / "out")
+    assert json.loads((tmp_path / "out" / "suggest_metrics.json").read_text(encoding="utf-8")) == metrics
+    lines = (tmp_path / "out" / "suggest_extra.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and json.loads(lines[0])["display"] == "最高法院111年度台上字第2號民事判決"
