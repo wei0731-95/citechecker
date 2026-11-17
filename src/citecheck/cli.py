@@ -276,5 +276,71 @@ def prep_samples_cmd(db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫
     typer.echo(f"已輸出 {len(jids)} 份到 {out_dir}")
 
 
+ISSUES_ENV_HELP = ("需要設定環境變數：CITECHECK_MODEL，以及 ANTHROPIC_API_KEY（CITECHECK_PROVIDER 未設定或為 anthropic）"
+                   "或 OPENAI_API_KEY（CITECHECK_PROVIDER=openai）")
+
+
+@app.command("issues")
+def issues_cmd(query: str = typer.Argument(..., help="字號（例如 115年度台上字第114號）或 JID"),
+               db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑")):
+    """印出一件判決的爭點對照表（沒有結果就用 AI 產生，需要 API 環境變數）。"""
+    from .extract import build_lexicon
+    from .index import segments_of
+    from .issues import ensure_issues, format_text, load_issues
+    from .llm import CachingClient, LLMConfigError, client_from_env
+    from .lookup import resolve
+
+    con = connect(db)
+    lex = build_lexicon(con, Path("data/law_aliases.json"), Path("data/case_words_tps_civil.json"))
+    found = resolve(con, lex, query)
+    if not found:
+        typer.echo("在最高法院民事裁判的公開資料中查不到這個字號。", err=True)
+        raise typer.Exit(1)
+    if len(found) > 1:
+        typer.echo("對應到多件，請改用 JID：", err=True)
+        for f in found:
+            typer.echo(f"  {f.jid}　{f.display}", err=True)
+        raise typer.Exit(1)
+    f = found[0]
+    if f.doc_kind != "判決":
+        typer.echo("這是裁定，通常只有最高法院的理由，不提供爭點對照。")
+        raise typer.Exit(0)
+    stored = load_issues(con, f.jid)
+    if not (stored and stored["status"] == "ok"):
+        try:
+            base = client_from_env()
+        except LLMConfigError as e:
+            typer.echo(f"{e}。{ISSUES_ENV_HELP}", err=True)
+            raise typer.Exit(2)
+        status = ensure_issues(con, f.jid, CachingClient(base, base.model))
+        if status != "ok":
+            typer.echo({"failed": "爭點整理沒有成功，請直接閱讀原文。",
+                        "too_long": "這份裁判太長，沒有整理爭點，請直接閱讀原文。",
+                        None: "這件判決沒有切段資料，請先執行 citecheck build-index。"}[status], err=True)
+            raise typer.Exit(1)
+        stored = load_issues(con, f.jid)
+    typer.echo(format_text(f.jid, stored["result"], segments_of(con, f.jid)))
+
+
+@app.command("issues-samples")
+def issues_samples_cmd(n: int = typer.Option(20, "--n", help="抽樣份數"),
+                       seed: int = typer.Option(42, "--seed", help="亂數種子"),
+                       db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑"),
+                       out: Path = typer.Option(Path("docs/issues_samples"), "--out", help="輸出資料夾")):
+    """抽樣判決產生爭點整理，寫到 docs/issues_samples/（需要 API 金鑰）。"""
+    from .issues import write_samples
+    from .llm import CachingClient, LLMConfigError, client_from_env
+
+    try:
+        base = client_from_env()
+    except LLMConfigError as e:
+        typer.echo(f"{e}。{ISSUES_ENV_HELP}。issues-samples 需要 API，未執行。", err=True)
+        raise typer.Exit(2)
+    client = CachingClient(base, base.model)
+    con = connect(db)
+    summary = write_samples(con, client, out, n, seed)
+    typer.echo(summary)
+
+
 if __name__ == "__main__":
     app()

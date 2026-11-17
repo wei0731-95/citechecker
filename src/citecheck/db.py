@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 DEFAULT_DB = Path("data/citecheck.db")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS laws(
@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS quoted_sentences(
 CREATE TABLE IF NOT EXISTS judgment_prep(
   jid TEXT PRIMARY KEY, status TEXT, model TEXT, prompt_version INTEGER,
   segment_rules_version INTEGER, created_at TEXT);
+CREATE TABLE IF NOT EXISTS judgment_issues(
+  jid TEXT PRIMARY KEY, status TEXT, model TEXT, prompt_version INTEGER,
+  segment_rules_version INTEGER, created_at TEXT, result_json TEXT);
 """
 
 OLD_SCHEMA_MESSAGE = "資料庫是舊版結構，請刪除後重新匯入"

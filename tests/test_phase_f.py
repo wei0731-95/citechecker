@@ -327,7 +327,7 @@ def test_apply_l2_raises_before_any_call_when_index_missing(con):
 def test_report_records_versions_model_and_timing(con):
     indexed(con)
     r = build_report("按甲，最高法院115年度台上字第7號判決參照。", "x", con, LEX, None)
-    assert r.versions == {"segment_rules": SEGMENT_RULES_VERSION, "prep_prompt": 1, "statute_prompt": 1, "schema": 2}
+    assert r.versions == {"segment_rules": SEGMENT_RULES_VERSION, "prep_prompt": 1, "statute_prompt": 1, "schema": 3}
     assert r.llm_model is None and r.stats.api_calls == 0 and r.stats.seconds >= 0
 
 

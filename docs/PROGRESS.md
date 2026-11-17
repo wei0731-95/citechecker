@@ -473,3 +473,11 @@ FOUND 但 `l2_label=NOT_RUN` 的判決，標籤由「無法查核」改為「僅
   - 每份判決判別出的方數：§0 的 2 方 286、3 方以上 39、1 方 81、0 方 27 **無法重現**。規格沒有寫「方」的算法；以「出現過的說話者種類（不含無法判別）」計為 0 方 27、1 方 87、2 方 319。其中 0 方 27 份與 §0 相同。不為了湊數而改規則，只回報。
   - `plaintiff_by_rule`：上訴人 208、被上訴人 141、`None` 84。
 - P2 抽查：隨機抽 20 份（seed 42），由 AI 子代理在看不到規則結果的情況下依原文判斷第一審原告。規則有判斷的 17 份全部一致（17/17）；規則回傳 `None` 的 3 份中，1 份 AI 也答無法判斷（再審之訴），2 份 AI 能判斷（規則保守不答）。沒有任何不一致。（AI 標註，未經人工複核）
+
+## SPEC_V4 Phase I（用 AI 整理爭點）
+
+- 新增 `src/citecheck/issues.py`（提示詞逐字、輸入格式、I3 驗證、重試、儲存、`format_text`、`write_samples`）、`src/citecheck/lookup.py`（字號或 JID 查判決）、指令 `citecheck issues`、`citecheck issues-samples`、`tests/test_issues.py`（`MockClient`）。
+- `SCHEMA_VERSION` 2 → 3，新增 `judgment_issues`；`build-index` 重建時一併清空。沿用結果的條件：狀態為 `ok`／`too_long`，且模型、提示詞版本、切段規則版本都相同；`failed` 下次會重試。
+- 驗證只在規格 I3 的範圍內；說話者限制是「上訴人欄只能引用上訴人或當事人段落」等。
+- 第一審原告：AI 與 `plaintiff_by_rule` 一致且為已知一方時才記錄（`plaintiff`），否則記為 `null`，原始兩個值另存。
+- 尚未用真實 API 驗證（Phase IV）。

@@ -26,7 +26,7 @@ def is_procedural_dismissal(doc_kind: str | None, full_text: str) -> bool:
 
 
 def _clear(con: sqlite3.Connection) -> None:
-    for t in ("quoted_sentences", "judgment_prep", "passages", "segments"):
+    for t in ("quoted_sentences", "judgment_prep", "judgment_issues", "passages", "segments"):
         con.execute(f"DELETE FROM {t}")
 
 
