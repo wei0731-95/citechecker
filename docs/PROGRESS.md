@@ -500,3 +500,11 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 - 驗證只在規格 I3 的範圍內；說話者限制是「上訴人欄只能引用上訴人或當事人段落」等。
 - 第一審原告：AI 與 `plaintiff_by_rule` 一致且為已知一方時才記錄（`plaintiff`），否則記為 `null`，原始兩個值另存。
 - 尚未用真實 API 驗證（Phase IV）。
+
+## SPEC_V4 Phase W（網頁：判決頁）
+
+- 新增路徑 `GET /judgment?q=<字號或JID>`（不呼叫 AI）與 `POST /judgment/issues`（呼叫 AI；沿用 Host／Origin 檢查與 Content-Length 上限）。其他路徑仍為 404。
+- 新增 `judgment_view.py`、`templates/judgment.html.j2`、`tests/test_judgment_page.py`（14 項）。頁面由上到下：聲明、字號與主文、爭點對照表（五欄、`<details>` 看原文、「雙方爭執」「本院不採原審見解」標籤、窄螢幕改為卡片）、全文依角色分段（每段有 `id`，對照表可跳過去）、頁尾。只有一段內嵌 JavaScript（按下按鈕後停用），不載入外部資源。
+- 網頁版查核報告中，狀態為 `FOUND` 且為判決的明細多一個在新分頁開啟的連結；`check` 的靜態報告沒有。
+- 全部測試 389 項通過。**尚未在瀏覽器實際看過畫面**（測試只檢查 HTML 內容），也尚未用真實 API 產生過爭點表。
+- Phase IV（真實 API 驗證）需要金鑰，依 SPEC_V2 §1.6 第 4 點停在這裡。

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裁判的各方主張整理</title>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#5d6670;--line:#d0d7de;--card:#f6f8fa;--accent:#0b5cad;--err:#c62828;
+--appellant:#0b5cad;--appellee:#7b3fa0;--party:#7a838c;--lower:#c77700;--supreme:#1f8a3b;--main:#444;--other:#999}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e6e8ea;--muted:#9aa4ad;--line:#343b42;--card:#1c2126;--accent:#6cb2ff;--err:#ff6b5e;
+--appellant:#6cb2ff;--appellee:#c79bea;--party:#8c959e;--lower:#f0a43a;--supreme:#4cc46e;--main:#bbb;--other:#888}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+a{color:var(--accent)}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:32px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.statement{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:10px 14px;background:var(--card);font-weight:600;margin:12px 0}
+.ainote{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+.error{border:1px solid var(--err);border-left:5px solid var(--err);border-radius:6px;padding:10px 14px;margin:12px 0;font-weight:600}
+.msg{border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:12px 0;background:var(--card)}
+.meta{color:var(--muted);font-size:.92rem;margin:4px 0 12px}
+blockquote{margin:6px 0 10px;padding:8px 12px;border-left:3px solid var(--line);background:var(--card);border-radius:0 6px 6px 0;white-space:pre-wrap;word-break:break-word}
+table.issues{border-collapse:collapse;width:100%;table-layout:fixed}
+table.issues th,table.issues td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left;font-size:.95rem;line-height:1.6}
+table.issues thead th{background:var(--card)}
+table.issues td.title{background:var(--card);font-weight:700}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 8px;margin:0 6px 0 0;white-space:nowrap}
+.note{color:var(--muted);font-size:.85rem;font-weight:400;margin:4px 0 0}
+.empty{color:var(--muted)}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--accent);font-size:.88rem}
+.src{border-left:4px solid var(--line);padding:4px 8px;margin:6px 0;font-size:.88rem;background:var(--card);white-space:pre-wrap;word-break:break-word}
+.src .who,.seg .who{font-weight:700;font-size:.82rem}
+@media (max-width:820px){
+ table.issues,table.issues tbody,table.issues tr,table.issues td{display:block;width:100%}
+ table.issues thead{display:none}
+ table.issues tr{border:1px solid var(--line);border-radius:8px;margin:0 0 14px;overflow:hidden}
+ table.issues td{border:0;border-top:1px solid var(--line)}
+ table.issues td.title{border-top:0}
+ table.issues td[data-label]::before{content:attr(data-label);display:block;font-weight:700;color:var(--muted);font-size:.82rem}
+}
+.seg{border:1px solid var(--line);border-left:6px solid var(--other);border-radius:8px;padding:8px 14px;margin:10px 0;background:var(--card);white-space:pre-wrap;word-break:break-word}
+.seg:target{outline:3px solid var(--accent);outline-offset:2px}
+.appellant{border-left-color:var(--appellant)} .appellant .who{color:var(--appellant)}
+.appellee{border-left-color:var(--appellee)} .appellee .who{color:var(--appellee)}
+.party{border-left-color:var(--party)} .party .who{color:var(--party)}
+.lower{border-left-color:var(--lower)} .lower .who{color:var(--lower)}
+.supreme{border-left-color:var(--supreme)} .supreme .who{color:var(--supreme)}
+button{font:inherit;font-weight:700;padding:10px 22px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);cursor:pointer;text-align:left}
+button:disabled{opacity:.65;cursor:default}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>裁判的各方主張整理</h1><a href="/">回到書狀查核</a></div>
+<p class="statement">{{ header }}</p>
+<p class="ainote">{{ ai_note }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+{% if choices %}
+<h2>對應到多件裁判，請點選</h2>
+<ul>{% for f in choices %}<li><a href="/judgment?q={{ f.jid | urlencode }}">{{ f.display }}（{{ f.date }}）</a></li>{% endfor %}</ul>
+{% else %}
+{% set f = v.found %}
+<h2>{{ f.display }}</h2>
+<p class="meta">裁判日期：{{ v.date or "—" }}{% if v.pdf_url %}　<a href="{{ v.pdf_url }}" target="_blank" rel="noopener">{{ pdf_link }}</a>{% endif %}</p>
+{% if not v.has_segments %}<p class="msg">{{ no_index }}</p>{% endif %}
+<h2>主文</h2>
+<blockquote>{{ v.main or "（沒有主文資料）" }}</blockquote>
+
+<h2>爭點對照表</h2>
+{% if not v.is_judgment %}
+<p class="msg">{{ v.ruling_message }}</p>
+{% elif v.table %}
+<table class="issues">
+<thead><tr><th style="width:12%">爭點</th>{% for c in v.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for it in v.table %}<tr>
+<td class="title">{% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}{{ it.title }}{% for n in it.notes %}<div class="note">{{ n }}</div>{% endfor %}</td>
+{% for c in it.cells %}<td data-label="{{ v.columns[loop.index0] }}">{% if c %}{{ c.summary }}<details><summary>看原文</summary>{% for p in c.paras %}<div class="src"><span class="who">[{{ p.n }}] {{ p.label }}</span>　<a href="#p{{ p.idx }}">到全文</a><br>{{ p.text }}</div>{% endfor %}</details>{% else %}<span class="empty">{{ empty_cell }}</span>{% endif %}</td>{% endfor %}
+<td data-label="{{ v.columns[4] }}">本院：{{ it.vs }}<br>有利：{{ it.favors }}</td>
+</tr>{% endfor %}
+</tbody></table>
+{% elif v.status_message %}
+<p class="msg">{{ v.status_message }}</p>
+{% else %}
+<form method="post" action="/judgment/issues" id="f">
+<input type="hidden" name="jid" value="{{ f.jid }}">
+<button type="submit" id="go">{{ button_text }}</button>
+</form>
+{% endif %}
+
+<h2>全文依角色分段</h2>
+<p class="meta">每一段的說話者由規則判斷（不用 AI）：{% for cls, name in legend %}<span class="seg {{ cls }}" style="display:inline-block;padding:0 8px;margin:2px 4px 2px 0"><span class="who">{{ name }}</span></span>{% endfor %}</p>
+{% for p in v.paras %}<div class="seg {{ p.cls }}" id="p{{ p.idx }}"><span class="who">[{{ p.n }}] {{ p.label }}</span><br>{{ p.text }}</div>
+{% else %}<p class="msg">沒有理由欄的段落資料。</p>{% endfor %}
+{% endif %}
+
+<footer>
+<p>模型：{{ (v.model if v else None) or "未使用" }}；issues_prompt 版本 {{ prompt_version }}。</p>
+<p>{{ sources }}</p>
+<p>{{ disclaimer }}</p>
+</footer>
+</main>
+{% if v and v.is_judgment and not v.table and not v.status_message %}<script>
+document.getElementById("f").addEventListener("submit", function () {
+  var b = document.getElementById("go");
+  b.disabled = true;
+  b.textContent = "{{ busy }}";
+});
+</script>{% endif %}
+</body>
+</html>

@@ -99,6 +99,7 @@ SOURCES_LINE = "法規資料來源：全國法規資料庫；裁判資料來源�
 STALE_LAWS_LINE = "法規資料已超過 90 天沒有更新，近期修正的條文可能沒有反映。"
 LAW_LINK_TEXT = "在全國法規資料庫看這部法規"
 ARTICLE_LINK_TEXT = "在全國法規資料庫看這一條"
+JUDGMENT_LINK_TEXT = "看這件裁判的各方主張整理"
 PDF_LINK_TEXT = "看裁判原文（司法院 PDF）"
 
 # Level (shown as colour AND as a text label): ok green / check red / notice orange / unknown grey.
@@ -229,8 +230,10 @@ def month_range_note(months: list[str]) -> str:
     return f"{months[0]}–{months[-1]}（缺漏 {missing} 個月）"
 
 
-def render_html(report: Report, today: date | None = None, back_link: bool = False) -> str:
-    """back_link: show a link back to the form (only meaningful when served by `citecheck serve`)."""
+def render_html(report: Report, today: date | None = None, back_link: bool = False,
+                judgment_link_jids: set | None = None) -> str:
+    """back_link: show a link back to the form (only meaningful when served by `citecheck serve`).
+    judgment_link_jids: web only; FOUND 判決 jids that get a link to /judgment (SPEC_V4 W3)."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
     use_orig = bool(report.original_text)
@@ -262,7 +265,9 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         elif row["kind"] == "JUDGMENT":
             row.update(court=c.court, year=c.year, case_word=c.case_word, case_no=c.case_no,
                        doc_kind=c.doc_kind, jid=c.jid, pdf_url=c.pdf_url, main_text=c.main_text,
-                       claim_sentence=c.claim_sentence, evidence=c.l2_evidence, similar=c.similar)
+                       claim_sentence=c.claim_sentence, evidence=c.l2_evidence, similar=c.similar,
+                       judgment_link=bool(c.status == JudgmentStatus.FOUND and c.jid
+                                          and c.jid in (judgment_link_jids or ())))
             if c.l2_evidence:
                 row["evidence_role"] = ZH["ROLE"][c.l2_evidence.segment_role.value]
                 row["evidence_relation"] = ZH["RELATION"][c.l2_evidence.relation.value]
@@ -283,6 +288,7 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         cap_note=ZH["CAP_NOTE"].format(n=report.stats.skipped_by_cap) if report.stats.skipped_by_cap > 0 else None,
         months_note=month_range_note(cov.months_imported),
         years_note="、".join(str(y) for y in cov.covered_years) or "無",
+        judgment_link_text=JUDGMENT_LINK_TEXT,
         stale=STALE_LAWS_LINE if age is not None and age > 90 else None,
         stats_line=stats_line(report.stats), law_link=LAW_LINK_TEXT, article_link=ARTICLE_LINK_TEXT,
         pdf_link=PDF_LINK_TEXT, versions="、".join(f"{k} {v}" for k, v in report.versions.items()),

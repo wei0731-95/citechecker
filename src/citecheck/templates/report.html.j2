@@ -108,6 +108,7 @@ footer p{margin:.35em 0}
 <div class="row"><span class="k">字號：</span>{{ c.court or "（未標示法院）" }} {{ c.year }} 年度{{ c.case_word }}字第 {{ c.case_no }} 號{% if c.doc_kind %}　{{ c.doc_kind }}{% endif %}</div>
 {% if c.jid %}
 {% if c.pdf_url %}<div class="links"><a href="{{ c.pdf_url }}" target="_blank" rel="noopener">{{ pdf_link }}</a></div>{% endif %}
+{% if c.judgment_link %}<div class="links"><a href="/judgment?q={{ c.jid | urlencode }}" target="_blank" rel="noopener">{{ judgment_link_text }}</a></div>{% endif %}
 {% if c.main_text %}<div class="k">這件裁判的主文：</div><blockquote>{{ c.main_text }}</blockquote>{% endif %}
 {% if c.claim_sentence %}<div class="k">書狀主張句：</div><blockquote>{{ c.claim_sentence }}</blockquote>{% endif %}
 {% if c.evidence %}<div class="k">判決中最相關的段落（角色：{{ c.evidence_role }}；與書狀說法的關係：{{ c.evidence_relation }}）：</div><blockquote>{{ c.evidence.passage }}</blockquote>{% endif %}

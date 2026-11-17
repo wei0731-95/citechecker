@@ -14,8 +14,13 @@ from .db import DEFAULT_DB, connect
 from .extract import build_lexicon
 from .index import IndexNotReady
 from .llm import CachingClient, LLMConfigError, client_from_env
-from .report import (HEADER_STATEMENT, LEVEL_COLOR, LEVEL_HELP, LEVEL_LABEL, LEVEL_ORDER, build_report,
-                     render_html)
+from .judgment_view import (AI_NOTE, BUTTON_BUSY as ISSUES_BUSY, BUTTON_TEXT, EMPTY_CELL, NOT_FOUND_MESSAGE,
+                            SPEAKER_CLASS, build_view)
+from .issues import ISSUES_PROMPT_VERSION, ensure_issues
+from .lookup import resolve
+from .report import (DISCLAIMER, HEADER_STATEMENT, LEVEL_COLOR, LEVEL_HELP, LEVEL_LABEL, LEVEL_ORDER, PDF_LINK_TEXT,
+                     SOURCES_LINE, build_report, render_html)
+from .sides import SPEAKER_LABEL, Speaker
 
 MAX_CHARS = 50_000
 MAX_BODY = 600_000
@@ -40,6 +45,18 @@ def render_form(text: str = "", error: str | None = None, l2: bool = False) -> b
         text=text, error=error, l2=l2, header=HEADER_STATEMENT, l2_label=L2_LABEL, busy=BUTTON_BUSY,
         text_hint=TEXT_HINT, l2_hint=L2_HINT, legend_title=LEGEND_TITLE,
         legend=[(LEVEL_COLOR[k], LEVEL_LABEL[k], LEVEL_HELP[k]) for k in LEVEL_ORDER]).encode("utf-8")
+
+
+_LEGEND = [(SPEAKER_CLASS[sp], SPEAKER_LABEL[sp]) for sp in
+           (Speaker.APPELLANT, Speaker.APPELLEE, Speaker.PARTY_UNKNOWN, Speaker.LOWER_COURT, Speaker.SUPREME_COURT)]
+
+
+def render_judgment(v: dict | None, choices=None, error: str | None = None) -> bytes:
+    return _ENV.get_template("judgment.html.j2").render(
+        v=v, choices=choices, error=error, header=HEADER_STATEMENT, ai_note=AI_NOTE, pdf_link=PDF_LINK_TEXT,
+        no_index=IndexNotReady.MESSAGE, button_text=BUTTON_TEXT, busy=ISSUES_BUSY, empty_cell=EMPTY_CELL,
+        prompt_version=ISSUES_PROMPT_VERSION, sources=SOURCES_LINE, disclaimer=DISCLAIMER,
+        legend=_LEGEND).encode("utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -82,14 +99,48 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._host_ok():
             return self._plain(403, "Forbidden")
-        if urlsplit(self.path).path != "/":
+        parts = urlsplit(self.path)
+        if parts.path == "/judgment":
+            return self._judgment_page((parse_qs(parts.query).get("q") or [""])[0])
+        if parts.path != "/":
             return self._plain(404, "Not Found")
         self._send(200, render_form())
+
+    def _lexicon(self, con):
+        return build_lexicon(con, self.aliases_path, self.case_words_path)
+
+    def _judgment_page(self, q: str, error: str | None = None):
+        """No AI call here. q is a case number or a JID."""
+        con = connect(self.db_path)
+        try:
+            found = resolve(con, self._lexicon(con), q)
+            if not found:
+                return self._send(200, render_form(error=NOT_FOUND_MESSAGE))
+            if len(found) > 1:
+                return self._send(200, render_judgment(None, choices=found))
+            self._send(200, render_judgment(build_view(con, found[0]), error=error))
+        finally:
+            con.close()
+
+    def _judgment_issues(self, jid: str):
+        try:
+            base = client_from_env()
+        except LLMConfigError as e:
+            return self._judgment_page(jid, f"{e}。{ENV_HELP}")
+        con = connect(self.db_path)
+        try:
+            ensure_issues(con, jid, CachingClient(base, base.model))
+        except Exception as e:                                       # a failed call must not crash the page
+            con.close()
+            return self._judgment_page(jid, f"呼叫 AI 服務失敗（{type(e).__name__}），請稍後再試。")
+        con.close()
+        self._judgment_page(jid)
 
     def do_POST(self):
         if not self._host_ok():
             return self._plain(403, "Forbidden")
-        if urlsplit(self.path).path != "/check":
+        path = urlsplit(self.path).path
+        if path not in ("/check", "/judgment/issues"):
             return self._plain(404, "Not Found")
         origin = self.headers.get("Origin")
         if origin is not None and origin not in (f"http://127.0.0.1:{self._port()}", f"http://localhost:{self._port()}"):
@@ -98,6 +149,8 @@ class Handler(BaseHTTPRequestHandler):
         if length is None or not length.isdigit() or int(length) > MAX_BODY:
             return self._plain(413, "Payload Too Large")        # body is not read
         form = parse_qs(self.rfile.read(int(length)).decode("utf-8", "replace"), keep_blank_values=True)
+        if path == "/judgment/issues":
+            return self._judgment_issues((form.get("jid") or [""])[0])
         text = (form.get("text") or [""])[0]
         want_l2 = "l2" in form
         if len(text) > MAX_CHARS:
@@ -115,11 +168,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             lex = build_lexicon(con, self.aliases_path, self.case_words_path)
             report = build_report(text, "（網頁貼上）", con, lex, client)
+            jids = {j.jid for j in report.judgments if j.jid}
+            link_jids = {r[0] for r in con.execute(
+                f"SELECT jid FROM judgments WHERE doc_kind='判決' AND jid IN ({','.join('?' * len(jids))})",
+                tuple(jids))} if jids else set()
         except IndexNotReady as e:
             return self._send(200, render_form(text, str(e), want_l2))
         finally:
             con.close()
-        self._send(200, render_html(report, back_link=True).encode("utf-8"))
+        self._send(200, render_html(report, back_link=True, judgment_link_jids=link_jids).encode("utf-8"))
 
     def _not_found(self):
         self._plain(404, "Not Found")
