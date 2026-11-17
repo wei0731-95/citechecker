@@ -1,4 +1,5 @@
 """Data for the judgment page (SPEC_V4 Phase W): main text, speaker-labelled paragraphs, issue table."""
+import os
 import sqlite3
 
 from .index import segments_of
@@ -7,9 +8,12 @@ from .lookup import Found
 from .sides import SPEAKER_LABEL, Speaker, numbered_reason
 
 STATUS_MESSAGE = {
-    "failed": "這份裁判的爭點整理沒有成功，請直接閱讀下方原文。",
+    "failed": "這份裁判的爭點整理沒有成功。可以再試一次，或直接閱讀下方原文。",
     "too_long": "這份裁判太長，本工具沒有整理爭點，請直接閱讀下方原文。",
 }
+BUTTON_RETRY = "再試一次（會再呼叫一次 AI 服務）"
+BUTTON_REFRESH = "用目前的設定重新整理（會呼叫 AI 服務）"
+STALE_MESSAGE = "這份整理是用 {model}（issues_prompt 第 {v} 版）產生的，與目前的設定不同。"
 DROPPED_MESSAGE = "另有 {n} 個爭點的整理與原文對不上，沒有顯示。"
 RULING_MESSAGE = "這是裁定，通常只有最高法院的理由，不提供爭點對照。"
 NOT_FOUND_MESSAGE = "在最高法院民事裁判的公開資料中查不到這個字號。"
@@ -45,7 +49,11 @@ def build_view(con: sqlite3.Connection, f: Found) -> dict:
     table = None
     plaintiff = None
     dropped_message = None
+    stale_message = None
     if stored and status == "ok":
+        env_model = os.environ.get("CITECHECK_MODEL")                 # SPEC_V5 U3
+        if stored["prompt_version"] != ISSUES_PROMPT_VERSION or (env_model and env_model != stored["model"]):
+            stale_message = STALE_MESSAGE.format(model=stored["model"] or "（未記錄模型）", v=stored["prompt_version"])
         res = stored["result"]
         plaintiff = res.get("plaintiff")
         if res.get("dropped_count", 0) > 0:
@@ -64,6 +72,15 @@ def build_view(con: sqlite3.Connection, f: Found) -> dict:
                 tags.append(TAG_DISAGREE)
             table.append({"title": it["title"], "cells": cells, "tags": tags, "notes": it.get("notes", []),
                           "vs": VS_TEXT[it["supreme_vs_lower"]], "favors": FAVORS_TEXT[it["favors"]]})
+    # at most one POST form on the page: first run, retry after a failure, or refresh of an out-of-date result
+    if not is_judgment or status == "too_long":
+        button = None
+    elif status == "failed":
+        button = BUTTON_RETRY
+    elif status == "ok":
+        button = BUTTON_REFRESH if stale_message else None
+    else:
+        button = BUTTON_TEXT
     suffix = {"APPELLANT": ("（第一審原告）", "（第一審被告）"), "APPELLEE": ("（第一審被告）", "（第一審原告）")}.get(plaintiff)
     columns = list(COLUMNS)
     if suffix:
@@ -75,5 +92,5 @@ def build_view(con: sqlite3.Connection, f: Found) -> dict:
         "paras": [paras[k] for k in sorted(paras)], "is_judgment": is_judgment,
         "status": status, "status_message": STATUS_MESSAGE.get(status), "table": table, "columns": columns,
         "model": stored["model"] if stored else None, "prompt_version": ISSUES_PROMPT_VERSION,
-        "has_segments": bool(segs), "dropped_message": dropped_message, "ruling_message": RULING_MESSAGE,
+        "has_segments": bool(segs), "post_button": button, "stale_message": stale_message, "dropped_message": dropped_message, "ruling_message": RULING_MESSAGE,
     }

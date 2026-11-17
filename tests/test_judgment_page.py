@@ -259,3 +259,89 @@ def test_j3_dropped_message(env):
     assert "另有 2 個爭點的整理與原文對不上，沒有顯示。" in get(s, JID)[1]
     _dropped(db, 0)
     assert "沒有顯示" not in get(s, JID)[1]
+
+
+# ---------------------------------------------------------------- SPEC_V5 Phase U
+from citecheck.judgment_view import BUTTON_REFRESH, BUTTON_RETRY  # noqa: E402
+
+
+def test_u1_home_has_the_lookup_form(env):
+    s, _ = env
+    with urllib.request.urlopen(base(s) + "/") as r:
+        html = r.read().decode("utf-8")
+    assert 'action="/judgment"' in html and 'name="q"' in html
+    assert html.count("<script") == 1 and "checked" not in html
+
+
+def test_u1_judgment_page_has_the_lookup_form(env):
+    s, _ = env
+    html = get(s, JID)[1]
+    assert 'action="/judgment"' in html and 'name="q"' in html
+    assert 'id="f"' in html and html.count('id="f"') == 1 and html.count('id="go"') == 1
+
+
+def test_u2_failed_has_retry_button_and_script(env):
+    s, db = env
+    store(db, MockClient("garbage"))
+    html = get(s, JID)[1]
+    assert "可以再試一次，或直接閱讀下方原文。" in html and BUTTON_RETRY in html
+    assert 'action="/judgment/issues"' in html and html.count("<script") == 1 and BUTTON_TEXT not in html
+
+
+def test_u2_too_long_has_no_button(env):
+    s, db = env
+    big = "TPSV,115,台上,9,20260101,1"
+    con = connect(db)
+    add(con, big, 9, text=full_text(["一、本件被上訴人主張：" + "甲" * 20_001 + "。"]))
+    con.commit()
+    build_index(con)
+    con.close()
+    store(db, MockClient(ai()), big)
+    html = get(s, big)[1]
+    assert STATUS_MESSAGE["too_long"] in html and 'action="/judgment/issues"' not in html and "<script" not in html
+
+
+def test_u3_stale_result_notice(env, monkeypatch):
+    s, db = env
+    a = MockClient(ai())
+    a.model = "A"
+    store(db, a)
+    monkeypatch.setenv("CITECHECK_MODEL", "B")
+    html = get(s, JID)[1]
+    assert "這份整理是用 A（issues_prompt 第 1 版）產生的，與目前的設定不同。" in html
+    assert BUTTON_REFRESH in html and "看原文" in html and html.count('action="/judgment/issues"') == 1
+    monkeypatch.setenv("CITECHECK_MODEL", "A")
+    assert "與目前的設定不同" not in get(s, JID)[1]
+    monkeypatch.delenv("CITECHECK_MODEL")
+    assert "與目前的設定不同" not in get(s, JID)[1]
+
+
+def test_u3_model_name_is_escaped(env, monkeypatch):
+    s, db = env
+    a = MockClient(ai())
+    a.model = "<b>x</b>"
+    store(db, a)
+    monkeypatch.setenv("CITECHECK_MODEL", "B")
+    html = get(s, JID)[1]
+    assert "<b>x</b>" not in html and "&lt;b&gt;x&lt;/b&gt;" in html
+
+
+def test_u4_two_simultaneous_posts_call_the_ai_once(env, monkeypatch):
+    import time
+
+    s, _ = env
+
+    class Slow(MockClient):
+        def complete(self, system, user, max_tokens=600):
+            time.sleep(0.3)
+            return super().complete(system, user, max_tokens)
+
+    mc = Slow(ai())
+    mc.model = "m"
+    monkeypatch.setattr(srv_mod, "client_from_env", lambda: mc)
+    threads = [threading.Thread(target=post_issues, args=(s, JID)) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert mc.api_calls == 1

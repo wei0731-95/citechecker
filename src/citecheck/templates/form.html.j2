@@ -20,6 +20,11 @@ h1{font-size:1.7rem;margin:0 0 4px}
 .step{font-weight:700;margin:0 0 6px;font-size:1.05rem}
 .step .no{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--accent);color:var(--bg);font-size:.9rem;margin-right:6px}
 .hint{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.lookup{margin-top:36px;border-top:1px solid var(--line);padding-top:8px}
+.lookup h2{font-size:1.15rem;margin:12px 0 8px}
+.lookup label{display:block;font-weight:700;margin:0 0 4px}
+.lookup input{font:inherit;padding:8px 10px;width:100%;max-width:26em;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+.lookup button{margin:0 0 0 8px;padding:8px 22px;font-size:1rem}
 textarea{width:100%;min-height:380px;padding:12px;font:inherit;line-height:1.8;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;resize:vertical}
 textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
 .option{display:block;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:22px 0 0;background:var(--card);cursor:pointer}
@@ -53,6 +58,15 @@ aside dl{margin:0} aside dt{margin-top:10px} aside dd{margin:2px 0 0;color:var(-
 <dl>{% for color, label, help in legend %}<dt><span class="badge {{ color }}">{{ label }}</span></dt><dd>{{ help }}</dd>{% endfor %}</dl>
 </aside>
 </div>
+<section class="lookup">
+<h2>查看一件判決的各方主張整理</h2>
+<form method="get" action="/judgment">
+<label for="q">字號或 JID</label>
+<input id="q" name="q" placeholder="例如：115年度台上字第114號">
+<button type="submit">查看</button>
+</form>
+<p class="hint">只收錄最高法院民事裁判。查看本身不呼叫 AI；要整理爭點時，頁面上會另外詢問。</p>
+</section>
 </main>
 <script>
 document.getElementById("f").addEventListener("submit", function () {

@@ -48,6 +48,10 @@ summary{cursor:pointer;color:var(--accent);font-size:.88rem}
 .party{border-left-color:var(--party)} .party .who{color:var(--party)}
 .lower{border-left-color:var(--lower)} .lower .who{color:var(--lower)}
 .supreme{border-left-color:var(--supreme)} .supreme .who{color:var(--supreme)}
+.topr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.q{display:flex;gap:6px}
+.q input{font:inherit;font-size:.92rem;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;width:16em;max-width:100%}
+.q button{padding:4px 14px;font-size:.92rem}
 button{font:inherit;font-weight:700;padding:10px 22px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);cursor:pointer;text-align:left}
 button:disabled{opacity:.65;cursor:default}
 footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.9rem}
@@ -55,7 +59,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 </head>
 <body>
 <main>
-<div class="top"><h1>裁判的各方主張整理</h1><a href="/">回到書狀查核</a></div>
+<div class="top"><h1>裁判的各方主張整理</h1><span class="topr"><form method="get" action="/judgment" class="q"><input name="q" placeholder="字號或 JID，例如 115年度台上字第114號" aria-label="字號或 JID"><button type="submit">查看</button></form><a href="/">回到書狀查核</a></span></div>
 <p class="statement">{{ header }}</p>
 <p class="ainote">{{ ai_note }}</p>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
@@ -72,9 +76,14 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 <blockquote>{{ v.main or "（沒有主文資料）" }}</blockquote>
 
 <h2>爭點對照表</h2>
+{% macro post_form() %}<form method="post" action="/judgment/issues" id="f">
+<input type="hidden" name="jid" value="{{ f.jid }}">
+<button type="submit" id="go">{{ v.post_button }}</button>
+</form>{% endmacro %}
 {% if not v.is_judgment %}
 <p class="msg">{{ v.ruling_message }}</p>
 {% elif v.table %}
+{% if v.stale_message %}<p class="msg">{{ v.stale_message }}</p>{{ post_form() }}{% endif %}
 <table class="issues">
 <thead><tr><th style="width:12%">爭點</th>{% for c in v.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
 <tbody>
@@ -87,11 +96,9 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 {% if v.dropped_message %}<p class="msg">{{ v.dropped_message }}</p>{% endif %}
 {% elif v.status_message %}
 <p class="msg">{{ v.status_message }}</p>
+{% if v.post_button %}{{ post_form() }}{% endif %}
 {% else %}
-<form method="post" action="/judgment/issues" id="f">
-<input type="hidden" name="jid" value="{{ f.jid }}">
-<button type="submit" id="go">{{ button_text }}</button>
-</form>
+{{ post_form() }}
 {% endif %}
 
 <h2>全文依角色分段</h2>
@@ -106,7 +113,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 <p>{{ disclaimer }}</p>
 </footer>
 </main>
-{% if v and v.is_judgment and not v.table and not v.status_message %}<script>
+{% if v and v.post_button %}<script>
 document.getElementById("f").addEventListener("submit", function () {
   var b = document.getElementById("go");
   b.disabled = true;

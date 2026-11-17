@@ -3,6 +3,7 @@
 Standard library only (http.server). Nothing pasted is written to disk or logged.
 """
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -57,6 +58,15 @@ def render_judgment(v: dict | None, choices=None, error: str | None = None) -> b
         no_index=IndexNotReady.MESSAGE, button_text=BUTTON_TEXT, busy=ISSUES_BUSY, empty_cell=EMPTY_CELL,
         prompt_version=ISSUES_PROMPT_VERSION, sources=SOURCES_LINE, disclaimer=DISCLAIMER,
         legend=_LEGEND).encode("utf-8")
+
+
+_ISSUE_LOCKS: dict[str, threading.Lock] = {}
+_ISSUE_LOCKS_GUARD = threading.Lock()
+
+
+def _issue_lock(jid: str) -> threading.Lock:
+    with _ISSUE_LOCKS_GUARD:
+        return _ISSUE_LOCKS.setdefault(jid, threading.Lock())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -128,13 +138,15 @@ class Handler(BaseHTTPRequestHandler):
         except LLMConfigError as e:
             return self._judgment_page(jid, f"{e}。{ENV_HELP}")
         con = connect(self.db_path)
+        error = None
         try:
-            ensure_issues(con, jid, CachingClient(base, base.model))
+            with _issue_lock(jid):                                   # SPEC_V5 U4: one run per judgment at a time
+                ensure_issues(con, jid, CachingClient(base, base.model))
         except Exception as e:                                       # a failed call must not crash the page
-            con.close()
-            return self._judgment_page(jid, f"呼叫 AI 服務失敗（{type(e).__name__}），請稍後再試。")
-        con.close()
-        self._judgment_page(jid)
+            error = f"呼叫 AI 服務失敗（{type(e).__name__}），請稍後再試。"
+        finally:
+            con.close()                                              # SPEC_V5 U5
+        self._judgment_page(jid, error)
 
     def do_POST(self):
         if not self._host_ok():
