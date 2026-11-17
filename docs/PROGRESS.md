@@ -506,5 +506,5 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 - 新增路徑 `GET /judgment?q=<字號或JID>`（不呼叫 AI）與 `POST /judgment/issues`（呼叫 AI；沿用 Host／Origin 檢查與 Content-Length 上限）。其他路徑仍為 404。
 - 新增 `judgment_view.py`、`templates/judgment.html.j2`、`tests/test_judgment_page.py`（14 項）。頁面由上到下：聲明、字號與主文、爭點對照表（五欄、`<details>` 看原文、「雙方爭執」「本院不採原審見解」標籤、窄螢幕改為卡片）、全文依角色分段（每段有 `id`，對照表可跳過去）、頁尾。只有一段內嵌 JavaScript（按下按鈕後停用），不載入外部資源。
 - 網頁版查核報告中，狀態為 `FOUND` 且為判決的明細多一個在新分頁開啟的連結；`check` 的靜態報告沒有。
-- 全部測試 389 項通過。**尚未在瀏覽器實際看過畫面**（測試只檢查 HTML 內容），也尚未用真實 API 產生過爭點表。
+- 全部測試 389 項通過。已在瀏覽器看過桌面與手機寬度的畫面（用假的爭點資料，非真實 AI 結果）；原文段落過長時改為方框內捲動。尚未用真實 API 產生過爭點表。
 - Phase IV（真實 API 驗證）需要金鑰，依 SPEC_V2 §1.6 第 4 點停在這裡。
