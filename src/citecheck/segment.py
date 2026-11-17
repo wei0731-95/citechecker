@@ -15,13 +15,17 @@ from .models import SegmentRole
 # ------------------------------------------------------------------ markers
 # Starting candidates from SPEC 7.1; revised against real data in docs/SEGMENT_RULES.md.
 # Bump by hand whenever the segmentation rules change (build-index rebuilds when it differs).
-SEGMENT_RULES_VERSION = 2
+SEGMENT_RULES_VERSION = 3
 
 PARTY_MARKERS = [
     "上訴人主張", "被上訴人主張", "本件上訴人主張", "被上訴人則以", "上訴人則以",
     "原告主張", "被告則以", "再抗告人主張", "抗告意旨", "上訴意旨", "上訴論旨",
 ]
 LOWER_MARKERS = ["原審", "原法院", "原判決", "第一審"]
+# SPEC_V5 S1: 判決中以「本件原審…」開頭的段落（只用在判決；裁定中這樣用會讓後面本院的段落被沿用成原審）
+LOWER_MARKERS_CASE = ["本件原審", "本件原法院", "本件原判決", "本件第一審"]
+# SPEC_V5 S3: 判決中，最高法院段落之後的「上訴論旨／上訴意旨」段落是本院的收尾（433 份判決中 51 段全部如此）
+COURT_RECAP_MARKERS = ("上訴論旨", "上訴意旨")
 SUPREME_MARKERS = ["本院", "按", "惟按", "惟查", "查", "經核", "據上論結"]
 
 _ENUM = re.compile(
@@ -38,7 +42,7 @@ _CLOSERS = "）)」』 "
 _STRONG_STARTS = ("據上論結", "惟按", "惟查", "本院", "經核")
 # Generic party-statement clause, e.g. "本件被上訴人主張：" / "上訴人林某則以：" (added after
 # validating on real data; checked after the explicit markers).
-_PARTY_CLAUSE = re.compile(r"^[^，。：；]{0,40}?(?:主張|則以|辯稱|抗辯|陳稱|略以)")
+_PARTY_CLAUSE = re.compile(r"^[^，。：；]{1,40}?(?:主張|則以|辯稱|抗辯|陳稱|略以)")
 _LEAD_JUNK = re.compile(r"^[\s　​﻿]+")
 # SPEC_V3 H1. 原審理由的結尾句。用在「段落去掉頭尾空白後的最後 45 個字」上。
 _LOWER_END = re.compile(r"等[詞語情][，,]?資?為其(?:判斷|論斷|心證)之基礎。?$")
@@ -68,7 +72,7 @@ def _backfill_lower(reason: list["Segment"]) -> None:
     for i, s in enumerate(reason):
         if not _ends_lower(s.text):
             continue
-        a = next((k for k in range(prev + 1, i + 1) if reason[k].marker in LOWER_MARKERS), None)
+        a = next((k for k in range(prev + 1, i + 1) if reason[k].marker in LOWER_MARKERS + LOWER_MARKERS_CASE), None)
         if a is not None:
             for k in range(a, i + 1):
                 reason[k].role = SegmentRole.LOWER_COURT
@@ -93,11 +97,11 @@ def _indent(line: str) -> int:
     return lead.count(" ") + 2 * lead.count("　")
 
 
-def role_of(paragraph: str) -> tuple[SegmentRole | None, str | None]:
+def role_of(paragraph: str, judgment: bool = False) -> tuple[SegmentRole | None, str | None]:
     """Role decided by the paragraph's opening marker; (None, None) if no marker."""
     body = _LEAD_JUNK.sub("", _ENUM.sub("", paragraph, count=1))
     for markers, role in ((PARTY_MARKERS, SegmentRole.PARTY_CLAIM),
-                          (LOWER_MARKERS, SegmentRole.LOWER_COURT),
+                          (LOWER_MARKERS + (LOWER_MARKERS_CASE if judgment else []), SegmentRole.LOWER_COURT),
                           (SUPREME_MARKERS, SegmentRole.SUPREME_COURT)):
         for mk in sorted(markers, key=len, reverse=True):
             if body.startswith(mk):
@@ -171,11 +175,21 @@ def segment(full_text: str) -> list[Segment]:
     # and lower court's positions under unmarked paragraphs (validated: see SEGMENT_RULES.md).
     first_line = next((ln for ln in lines if ln.strip()), "")
     state = SegmentRole.SUPREME_COURT if "裁定" in first_line else SegmentRole.UNKNOWN
+    is_ruling = "裁定" in first_line
+    seen_supreme = seen_heading = False                          # SPEC_V5 S3, S4
     first_reason = len(segs)
     for p in _split_lower_end(_reflow(reason)):                  # H1 rule 1
-        role, marker = role_of(p)
+        role, marker = role_of(p, judgment=not is_ruling)        # SPEC_V5 S1
+        if role == SegmentRole.PARTY_CLAIM and not is_ruling and (
+                (seen_supreme and marker in COURT_RECAP_MARKERS)  # S3
+                or seen_heading):                                 # S4
+            role = SegmentRole.SUPREME_COURT
         if role is not None:
             state = role
+        if state == SegmentRole.SUPREME_COURT:
+            seen_supreme = True
+        if marker == "本院":
+            seen_heading = True
         add(state, p, "reason", marker)
         if _ends_lower(p):                                       # H1 rule 2
             state = SegmentRole.SUPREME_COURT

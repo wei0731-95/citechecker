@@ -520,3 +520,17 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 - **第一審原告**：AI 與規則一致 12、不一致 0、其餘 5（任一方無法判斷）。
 - 放行判斷：兩項門檻都通過，沒有修改提示詞或驗證規則。注意：忠實率只勉強過關，失敗率 3/20（15%）偏高；失敗的三份不顯示任何 AI 內容，頁面會請使用者直接閱讀原文。
 - 輸出在 `docs/issues_samples/`。
+
+## SPEC_V5 Phase S（切段規則第 3 版）
+
+- **完成了什麼**：`segment.py` 依 S1–S5 修改，`SEGMENT_RULES_VERSION` 2 → 3；`docs/SEGMENT_RULES.md` 新增第 8 節；重新產生切段樣本（判決樣本有 4 份與摘要檔改變，裁定樣本無變化）；更正 `SPEC_V4.md` §0 的方數。新增 6 個測試（S6 第 1–7 項；第 8 項既有 H1 測試仍通過）。
+- **我做的解讀**：S6 第 7 項（裁定的 S3、S4 不作用）的預期值取 v2 實際輸出（當事人、本院、當事人）。
+- **被調整預期值的既有測試**：
+  - `test_segment.py::test_roles_with_state_carry_over_indented_style`：「㈡上訴論旨」由 `PARTY_CLAIM` 改為 `SUPREME_COURT`（對應 S3／S4）。
+  - `test_segment.py::test_flush_left_style_splits_on_short_last_line`：第 3 段由 `PARTY_CLAIM` 改為 `SUPREME_COURT`（S3）。
+- **pytest**：395 項全部通過。
+- **重建索引**（S7.1）：`build-index` 3,030 份，segments 22,129、passages 21,815、全文索引 4,833 段，耗時約 18 秒。重建會清空 `quoted_sentences`、`judgment_prep`、`judgment_issues`（SPEC_V4 Phase IV 的 AI 結果）。重建前的資料庫備份在 `data/citecheck.v4.db`（不進版本控制）。
+- **v2 → v3 比對（S7.2）全部與規格一致**：段落數相同；判決改變 96 段／65 份（`PARTY_CLAIM→SUPREME_COURT` 94、`UNKNOWN→LOWER_COURT` 2）；裁定 0 段；單獨套用 S1 2 段／2 份、S2 2 段／1 份、S3 63 段／49 份、S4 90 段／61 份；H1 量測 0。三份失敗判決的說話者序列與規格完全相同。
+- **說話者量測（S7.3，之前 → 之後）**：有標記的當事人段落 876 → 809（上訴人 459 → 402、被上訴人 345 → 342、無法判別 72 → 65）；已知方數 0 方 27 → 27、1 方 87 → 92、2 方 319 → 314；`plaintiff_by_rule`：上訴人 208 → 208、被上訴人 141 → 141、`None` 84 → 84。
+- **不需 API 的評測（S7.4，之前 → 之後，v1 與 v2 測試集）**：`eval --no-l2` 抽取召回率 100%（42/42、91/91）、L1 正確率 92.9%（39/42）與 100%（84/84），均無變化；`eval-retrieval` 前 1／3／5／10 名 17／22／23／23（v1）、30／31／31／32（v2），均無變化；`eval-suggest` 之前無法執行（回報「沒有全文索引」），之後 10/10（v1）、15/15（v2）落在前 5 名。（AI 標註，未經人工複核）
+- **沒做或沒驗證的事**：S3、S4 對 L2 綠色精確率的影響要用真實 API 才知道（Phase M）。

@@ -61,7 +61,7 @@ def test_roles_with_state_carry_over_indented_style():
         R.LOWER_COURT,      # ㈠ carried over from 三
         R.SUPREME_COURT,    # 四、本院之判斷
         R.SUPREME_COURT,    # ㈠按
-        R.PARTY_CLAIM,      # ㈡上訴論旨 at paragraph start switches
+        R.SUPREME_COURT,    # ㈡上訴論旨 after a 本院 paragraph is the court's closing (SPEC_V5 S3/S4)
         R.SUPREME_COURT,    # 五、據上論結
     ]
 
@@ -73,7 +73,7 @@ def test_wrapped_lines_are_joined():
 
 def test_flush_left_style_splits_on_short_last_line():
     reason = [s for s in segment(FAKE_B) if s.part == "reason"]
-    assert [s.role for s in reason] == [R.SUPREME_COURT, R.SUPREME_COURT, R.PARTY_CLAIM, R.SUPREME_COURT]
+    assert [s.role for s in reason] == [R.SUPREME_COURT, R.SUPREME_COURT, R.SUPREME_COURT, R.SUPREME_COURT]   # SPEC_V5 S3
 
 
 def test_mid_sentence_shangsu_lunzhi_does_not_switch():
@@ -165,3 +165,43 @@ def test_h1_two_rounds_do_not_backfill_across():
 def test_h1_end_sentence_without_lower_marker_changes_nothing_backwards():
     got = reason_roles(_fake(["一、上訴人主張：甲。", "㈠乙事實。", "㈡從而丙等詞，為其判斷之基礎。", "三、丁見解。"]))
     assert [r for _, r in got] == [R.PARTY_CLAIM, R.PARTY_CLAIM, R.PARTY_CLAIM, R.SUPREME_COURT]
+
+
+# ---------------------------------------------------------------- SPEC_V5 Phase S
+def _v5(reason: list[str], kind="判決"):
+    text = f"最高法院民事{kind}\n\n主文\n上訴駁回。\n\n理由\n" + "\n".join(reason) + "\n中華民國115年1月1日\n"
+    return [s for s in segment(text) if s.part == "reason"]
+
+
+def test_v5_s1_ben_jian_yuanshen_is_lower_court_in_judgments_only():
+    reason = ["一、本件原審以：甲等詞，為其判斷之基礎。", "二、按乙見解。"]
+    j = _v5(reason)
+    assert [s.role for s in j] == [R.LOWER_COURT, R.SUPREME_COURT] and j[0].marker == "本件原審"
+    r = _v5(reason, "裁定")
+    assert [s.role for s in r] == [R.SUPREME_COURT, R.SUPREME_COURT]
+
+
+def test_v5_s2_party_clause_needs_a_subject():
+    assert role_of("主張不當得利之人，應負舉證責任。") == (None, None)
+    assert role_of("上訴人主張：甲。")[0] == R.PARTY_CLAIM
+
+
+def test_v5_s3_shangsu_lunzhi_after_supreme_is_the_courts_closing():
+    segs = _v5(["一、上訴人主張：甲。", "二、原審以：乙等詞，為其判斷之基礎。", "三、按丙見解。",
+                "四、上訴論旨，指摘原判決不當，求予廢棄，非無理由。"])
+    assert segs[3].role == R.SUPREME_COURT and segs[3].marker == "上訴論旨"
+
+
+def test_v5_s3_does_not_apply_before_any_supreme_paragraph():
+    segs = _v5(["一、上訴意旨略以：原判決不當。", "二、按甲見解。"])
+    assert segs[0].role == R.PARTY_CLAIM
+
+
+def test_v5_s4_party_paragraphs_after_the_courts_heading_are_the_courts():
+    segs = _v5(["一、上訴人主張：甲。", "二、本院之判斷：", "㈠按乙見解。", "㈡被上訴人主張丙，惟查丁。", "㈢本件事實尚非明確。"])
+    assert [s.role for s in segs][3:] == [R.SUPREME_COURT, R.SUPREME_COURT]
+
+
+def test_v5_s3_s4_do_not_apply_to_rulings():
+    segs = _v5(["一、上訴論旨略以：原裁定不當。", "二、本院按甲見解。", "三、上訴人主張乙。"], "裁定")
+    assert [s.role for s in segs] == [R.PARTY_CLAIM, R.SUPREME_COURT, R.PARTY_CLAIM]   # same as v2
