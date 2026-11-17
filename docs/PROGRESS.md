@@ -552,3 +552,11 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 - **新增測試**：`test_judgment_page.py` 7 項（U6 第 1–6 項，包含兩個執行緒同時 POST 只呼叫 AI 1 次）。
 - **pytest**：407 項全部通過。
 - **沒做或沒驗證的事**：尚未用真實 API 驗證（Phase M）。
+
+## SPEC_V5 Phase R（小整理）
+
+- **完成了什麼**：`judge._log_failure` 搬到 `llm.py` 成為公開的 `log_failure`；`issues.py`、`prep.py`、`statute_check.py` 改從 `llm` 匯入（在模組內仍以 `_log_failure` 這個名字使用），`judge.py` 匯入 `log_failure` 並保留 `_log_failure = log_failure` 別名。
+- **我做的解讀**：行為完全不變，日誌路徑與格式照舊。
+- **被調整預期值的既有測試**：無（驗收條件：不需要調整任何預期值）。
+- **pytest**：407 項全部通過。
+- **沒做或沒驗證的事**：無。

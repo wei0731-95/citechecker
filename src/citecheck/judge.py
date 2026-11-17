@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from .llm import LLMClient
+from .llm import LLMClient, log_failure
 from .models import (JudgmentCitation, JudgmentStatus, L2Evidence, L2Label, Relation,
                      SegmentRole)
 from .retrieve import Passage, apply_quotes, clean_query, retrieve
@@ -80,15 +80,7 @@ def parse_response(raw: str, n: int) -> list[LLMResult]:
     return resp.results
 
 
-def _log_failure(error: str, raw: str) -> None:
-    """Keep unparseable model output for debugging (path: env CITECHECK_FAILURE_LOG)."""
-    path = os.environ.get("CITECHECK_FAILURE_LOG", "data/llm_failures.log")
-    try:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"error": error, "raw": raw[:3000]}, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+_log_failure = log_failure                      # kept as an alias (SPEC_V5 R1)
 
 
 def query_llm(client: LLMClient, user: str, n: int) -> list[LLMResult] | None:

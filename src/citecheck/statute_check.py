@@ -4,7 +4,8 @@ import re
 
 from pydantic import BaseModel, Field, ValidationError
 
-from .judge import CONFIDENCE_THRESHOLD, _log_failure
+from .judge import CONFIDENCE_THRESHOLD
+from .llm import log_failure as _log_failure
 from .models import StatuteCitation, StatuteL2Label, StatuteRelation, StatuteStatus
 from .normalize import cn_to_int
 

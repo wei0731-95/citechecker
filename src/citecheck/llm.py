@@ -1,5 +1,6 @@
 """LLM access (SPEC 7.4). Model and key come only from environment variables."""
 import hashlib
+import json
 import os
 import threading
 from pathlib import Path
@@ -183,3 +184,14 @@ def client_from_env():
     if provider == "anthropic":
         return AnthropicClient.from_env()
     raise LLMConfigError(f"CITECHECK_PROVIDER 只能是 anthropic 或 openai，目前為：{provider}")
+
+
+def log_failure(error: str, raw: str) -> None:
+    """Keep unparseable model output for debugging (path: env CITECHECK_FAILURE_LOG)."""
+    path = os.environ.get("CITECHECK_FAILURE_LOG", "data/llm_failures.log")
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"error": error, "raw": raw[:3000]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass

@@ -13,7 +13,7 @@ from datetime import datetime
 from pydantic import BaseModel, ValidationError
 
 from .index import segments_of
-from .judge import _log_failure
+from .llm import log_failure as _log_failure
 from .prep import current_model
 from .segment import SEGMENT_RULES_VERSION
 from .sides import SPEAKER_LABEL, Speaker, numbered_reason, plaintiff_by_rule

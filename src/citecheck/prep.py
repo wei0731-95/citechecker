@@ -12,7 +12,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ValidationError
 
-from .judge import _log_failure
+from .llm import log_failure as _log_failure
 from .retrieve import split_sentences  # noqa: F401  (re-exported; defined in retrieve.py)
 from .segment import SEGMENT_RULES_VERSION
 
