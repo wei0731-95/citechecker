@@ -560,3 +560,9 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 - **被調整預期值的既有測試**：無（驗收條件：不需要調整任何預期值）。
 - **pytest**：407 項全部通過。
 - **沒做或沒驗證的事**：無。
+
+## SPEC_V5 Phase M（真實 API 驗證）— 未執行
+
+- 環境變數沒有設定（`CITECHECK_MODEL`、`OPENAI_API_KEY`／`ANTHROPIC_API_KEY`），依 SPEC_V2 §1.6 第 4 點停下，沒有用假資料代替。
+- 已就緒：Phase S 已重建索引（轉述句與爭點整理已清空，會用新切段重做）；`data/citecheck.v4.db` 是重建前的備份。
+- 待使用者執行：`eval eval/testset_v2.jsonl --out eval/results_v5`（放行檢查）與 `issues-samples --n 20 --seed 42`；之後再做第 3、4 點的逐格忠實率與逐件涵蓋率複核。
