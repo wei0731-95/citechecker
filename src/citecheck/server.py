@@ -15,10 +15,10 @@ from .db import DEFAULT_DB, connect
 from .extract import build_lexicon
 from .index import IndexNotReady
 from .llm import CachingClient, LLMConfigError, client_from_env
-from .judgment_view import (AI_NOTE, BUTTON_BUSY as ISSUES_BUSY, BUTTON_TEXT, EMPTY_CELL, NOT_FOUND_MESSAGE,
-                            SPEAKER_CLASS, build_view)
+from .judgment_view import (AI_NOTE, BUTTON_BUSY as ISSUES_BUSY, BUTTON_TEXT, EMPTY_CELL, SPEAKER_CLASS,
+                            build_view)
 from .issues import ISSUES_PROMPT_VERSION, ensure_issues
-from .lookup import resolve
+from .lookup import not_found_message, resolve
 from .report import (DISCLAIMER, HEADER_STATEMENT, LEVEL_COLOR, LEVEL_HELP, LEVEL_LABEL, LEVEL_ORDER, PDF_LINK_TEXT,
                      SOURCES_LINE, build_report, render_html)
 from .sides import SPEAKER_LABEL, Speaker
@@ -41,15 +41,20 @@ LEGEND_TITLE = "報告怎麼看"
 _ENV = Environment(loader=PackageLoader("citecheck", "templates"), autoescape=select_autoescape(["html", "j2"]))
 
 
-def render_form(text: str = "", error: str | None = None, l2: bool = False) -> bytes:
+def render_form(text: str = "", error: str | None = None, l2: bool = False,
+                lookup_q: str = "", lookup_error: str | None = None) -> bytes:
+    """lookup_q / lookup_error: the judgment search box keeps what was typed and shows why nothing matched."""
     return _ENV.get_template("form.html.j2").render(
         text=text, error=error, l2=l2, header=HEADER_STATEMENT, l2_label=L2_LABEL, busy=BUTTON_BUSY,
         text_hint=TEXT_HINT, l2_hint=L2_HINT, legend_title=LEGEND_TITLE,
-        legend=[(LEVEL_COLOR[k], LEVEL_LABEL[k], LEVEL_HELP[k]) for k in LEVEL_ORDER]).encode("utf-8")
+        legend=[(LEVEL_COLOR[k], LEVEL_LABEL[k], LEVEL_HELP[k]) for k in LEVEL_ORDER],
+        lookup_q=lookup_q, lookup_error=lookup_error).encode("utf-8")
 
 
+OTHER_LEGEND = "其他（例如程序事項）"
 _LEGEND = [(SPEAKER_CLASS[sp], SPEAKER_LABEL[sp]) for sp in
-           (Speaker.APPELLANT, Speaker.APPELLEE, Speaker.PARTY_UNKNOWN, Speaker.LOWER_COURT, Speaker.SUPREME_COURT)]
+           (Speaker.APPELLANT, Speaker.APPELLEE, Speaker.PARTY_UNKNOWN, Speaker.LOWER_COURT, Speaker.SUPREME_COURT)
+           ] + [(SPEAKER_CLASS[Speaker.OTHER], OTHER_LEGEND)]          # docs/REVIEW_V5.md problem 5
 
 
 def render_judgment(v: dict | None, choices=None, error: str | None = None) -> bytes:
@@ -123,9 +128,10 @@ class Handler(BaseHTTPRequestHandler):
         """No AI call here. q is a case number or a JID."""
         con = connect(self.db_path)
         try:
-            found = resolve(con, self._lexicon(con), q)
-            if not found:
-                return self._send(200, render_form(error=NOT_FOUND_MESSAGE))
+            lex = self._lexicon(con)
+            found = resolve(con, lex, q)
+            if not found:                                        # docs/REVIEW_V5.md problem 1
+                return self._send(200, render_form(lookup_q=q, lookup_error=not_found_message(con, lex, q)))
             if len(found) > 1:
                 return self._send(200, render_judgment(None, choices=found))
             self._send(200, render_judgment(build_view(con, found[0]), error=error))

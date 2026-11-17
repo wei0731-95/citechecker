@@ -345,3 +345,55 @@ def test_u4_two_simultaneous_posts_call_the_ai_once(env, monkeypatch):
     for t in threads:
         t.join()
     assert mc.api_calls == 1
+
+
+# ---------------------------------------------------------------- docs/REVIEW_V5.md problems 1 and 5
+def test_lookup_explains_why_nothing_was_found(env):
+    from citecheck.lookup import LOOKUP_EMPTY, LOOKUP_UNPARSED
+    from citecheck.report import ZH
+    s, _ = env
+    cases = {
+        "113年度台上字第1號": ZH["JUDGMENT"]["DATA_NOT_COVERED"],          # fixture covers only year 115
+        "TPSV,113,台上,1,20240101,1": ZH["JUDGMENT"]["DATA_NOT_COVERED"],
+        "TPSM,115,台上,1,20260101,1": ZH["JUDGMENT"]["OUT_OF_SCOPE"],      # criminal division
+        "臺灣高等法院115年度上字第1號判決": ZH["JUDGMENT"]["OUT_OF_SCOPE"],
+        "": LOOKUP_EMPTY,
+        "   ": LOOKUP_EMPTY,
+        "隨便打的字": LOOKUP_UNPARSED,
+    }
+    for q, msg in cases.items():
+        status, html = get(s, q)
+        assert status == 200 and msg in html, q
+        assert NOT_FOUND_MESSAGE not in html, q
+
+
+def test_lookup_not_found_in_a_covered_year_keeps_the_old_wording_and_the_typed_text(env):
+    from citecheck.report import ZH
+    s, _ = env
+    _, html = get(s, "115年度台上字第999號")
+    assert NOT_FOUND_MESSAGE + ZH["NOTES"]["latest_year_note"] in html      # 115 is the latest covered year
+    assert 'value="115年度台上字第999號"' in html
+    lookup = html.index('id="lookup"')
+    assert html.index(NOT_FOUND_MESSAGE) > lookup                            # shown next to the search box
+    assert html.count("autofocus") == 1 and html.index("autofocus") > lookup
+
+
+def test_lookup_input_is_escaped(env):
+    s, _ = env
+    _, html = get(s, '"><script>x</script>')
+    assert "<script>x" not in html and "&lt;script&gt;x" in html
+
+
+def test_home_page_without_a_lookup_keeps_focus_on_the_brief(env):
+    s, _ = env
+    with urllib.request.urlopen(base(s) + "/") as r:
+        html = r.read().decode("utf-8")
+    assert html.count("autofocus") == 1 and html.index("autofocus") < html.index('id="lookup"')
+    assert 'class="error"' not in html
+
+
+def test_judgment_page_legend_explains_other(env):
+    from citecheck.server import OTHER_LEGEND
+    s, _ = env
+    _, html = get(s, JID)
+    assert OTHER_LEGEND in html

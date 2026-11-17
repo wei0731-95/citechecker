@@ -59,3 +59,23 @@ def test_ingest_judgments(tmp_path):
     assert con.execute("SELECT COUNT(*) FROM judgments WHERE jid LIKE 'TPSM%'").fetchone()[0] == 0
     assert dict(con.execute("SELECT key,value FROM meta").fetchall())["year_min"] == "110"
     assert con.execute("SELECT doc_kind FROM judgments WHERE case_word='台上大'").fetchone()[0] == "裁定"
+
+
+# ------------------------------------------------------------------ docs/REVIEW_V5.md problem 4
+def test_connect_brings_an_older_schema_version_up_to_date(tmp_path):
+    import sqlite3
+
+    from citecheck.db import SCHEMA_VERSION
+    db = tmp_path / "old.db"
+    con = connect(db)
+    con.execute("UPDATE meta SET value='2' WHERE key='schema_version'")    # a database made by an older version
+    con.commit()
+    con.close()
+    con = connect(db)
+    assert con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0] == str(SCHEMA_VERSION)
+    con.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION + 1),))   # never downgraded
+    con.commit()
+    con.close()
+    assert connect(db).execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0] == \
+        str(SCHEMA_VERSION + 1)
+    assert sqlite3.connect(db).execute("SELECT COUNT(*) FROM meta WHERE key='schema_version'").fetchone()[0] == 1

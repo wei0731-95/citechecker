@@ -57,6 +57,10 @@ def connect(path: Path | str = DEFAULT_DB) -> sqlite3.Connection:
     con.executescript(SCHEMA)
     con.execute("INSERT OR IGNORE INTO meta(key, value) VALUES('schema_version', ?)",
                 (str(SCHEMA_VERSION),))
+    # Every upgrade so far only adds tables (CREATE TABLE IF NOT EXISTS above), so an older database is now
+    # at the current version; record it (docs/REVIEW_V5.md problem 4). Never moves the number down.
+    con.execute("UPDATE meta SET value=? WHERE key='schema_version' AND CAST(value AS INTEGER) < ?",
+                (str(SCHEMA_VERSION), SCHEMA_VERSION))
     con.commit()
     return con
 

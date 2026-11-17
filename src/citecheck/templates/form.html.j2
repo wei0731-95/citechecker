@@ -47,7 +47,7 @@ aside dl{margin:0} aside dt{margin-top:10px} aside dd{margin:2px 0 0;color:var(-
 <div class="layout">
 <form method="post" action="/check" id="f">
 <p class="step"><label for="text"><span class="no">1</span>貼上書狀文字</label></p>
-<textarea id="text" name="text" placeholder="請貼上書狀文字（最多 50,000 字）" autofocus>{{ text }}</textarea>
+<textarea id="text" name="text" placeholder="請貼上書狀文字（最多 50,000 字）"{% if not lookup_error %} autofocus{% endif %}>{{ text }}</textarea>
 <p class="hint">{{ text_hint }}</p>
 <p class="step" style="margin-top:22px"><span class="no">2</span>選擇查核範圍</p>
 <label class="option" style="margin-top:0"><input type="checkbox" name="l2" value="1"{% if l2 %} checked{% endif %}>{{ l2_label }}<span class="hint" style="display:block">{{ l2_hint }}</span></label>
@@ -58,11 +58,12 @@ aside dl{margin:0} aside dt{margin-top:10px} aside dd{margin:2px 0 0;color:var(-
 <dl>{% for color, label, help in legend %}<dt><span class="badge {{ color }}">{{ label }}</span></dt><dd>{{ help }}</dd>{% endfor %}</dl>
 </aside>
 </div>
-<section class="lookup">
+<section class="lookup" id="lookup">
 <h2>查看一件判決的各方主張整理</h2>
+{% if lookup_error %}<p class="error" role="alert">{{ lookup_error }}</p>{% endif %}
 <form method="get" action="/judgment">
 <label for="q">字號或 JID</label>
-<input id="q" name="q" placeholder="例如：115年度台上字第114號">
+<input id="q" name="q" placeholder="例如：115年度台上字第114號" value="{{ lookup_q }}"{% if lookup_error %} autofocus{% endif %}>
 <button type="submit">查看</button>
 </form>
 <p class="hint">只收錄最高法院民事裁判。查看本身不呼叫 AI；要整理爭點時，頁面上會另外詢問。</p>

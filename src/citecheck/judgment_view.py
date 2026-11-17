@@ -4,7 +4,7 @@ import sqlite3
 
 from .index import segments_of
 from .issues import CELLS, ISSUES_PROMPT_VERSION, load_issues
-from .lookup import Found
+from .lookup import NOT_FOUND_MESSAGE, Found  # noqa: F401  (NOT_FOUND_MESSAGE re-exported)
 from .sides import SPEAKER_LABEL, Speaker, numbered_reason
 
 STATUS_MESSAGE = {
@@ -16,7 +16,6 @@ BUTTON_REFRESH = "用目前的設定重新整理（會呼叫 AI 服務）"
 STALE_MESSAGE = "這份整理是用 {model}（issues_prompt 第 {v} 版）產生的，與目前的設定不同。"
 DROPPED_MESSAGE = "另有 {n} 個爭點的整理與原文對不上，沒有顯示。"
 RULING_MESSAGE = "這是裁定，通常只有最高法院的理由，不提供爭點對照。"
-NOT_FOUND_MESSAGE = "在最高法院民事裁判的公開資料中查不到這個字號。"
 AI_NOTE = "爭點對照表由 AI 依裁判原文整理，可能有遺漏或誤讀；每一格都附原文，請以原文為準。"
 BUTTON_TEXT = "用 AI 整理爭點（會把這份裁判的理由傳送到外部 AI 服務；裁判書是公開資料，不含您的書狀）"
 BUTTON_BUSY = "整理中，大約需要半分鐘，請不要關閉頁面"
