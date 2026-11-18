@@ -186,6 +186,23 @@ def client_from_env():
     raise LLMConfigError(f"CITECHECK_PROVIDER 只能是 anthropic 或 openai，目前為：{provider}")
 
 
+def review_client_from_env():
+    """The reviewer for issues-review: CITECHECK_REVIEW_MODEL (required, must differ from the table's model) and
+    CITECHECK_REVIEW_PROVIDER (default: CITECHECK_PROVIDER). Keys come from the same variables as client_from_env."""
+    model = os.environ.get("CITECHECK_REVIEW_MODEL")
+    provider = (os.environ.get("CITECHECK_REVIEW_PROVIDER") or os.environ.get("CITECHECK_PROVIDER", "anthropic")).strip().lower()
+    key_name = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}.get(provider)
+    if key_name is None:
+        raise LLMConfigError(f"CITECHECK_REVIEW_PROVIDER 只能是 anthropic 或 openai，目前為：{provider}")
+    key = os.environ.get(key_name)
+    missing = [n for n, v in (("CITECHECK_REVIEW_MODEL", model), (key_name, key)) if not v]
+    if missing:
+        raise LLMConfigError("未設定環境變數：" + "、".join(missing))
+    if provider == "openai":
+        return OpenAIClient(model, key, os.environ.get("CITECHECK_OPENAI_BASE_URL") or None)
+    return AnthropicClient(model, key)
+
+
 def log_failure(error: str, raw: str) -> None:
     """Keep unparseable model output for debugging (path: env CITECHECK_FAILURE_LOG)."""
     path = os.environ.get("CITECHECK_FAILURE_LOG", "data/llm_failures.log")

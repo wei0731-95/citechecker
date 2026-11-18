@@ -1,7 +1,9 @@
-"""AI-organised 爭點 table of one 最高法院 civil 判決 (SPEC_V4 Phase I).
+"""AI-organised 爭點 table of one 最高法院 civil 判決 (SPEC_V4 Phase I; prompt v2 2026-11-18).
 
-The model only sees the 主文 and the numbered, speaker-labelled 理由 paragraphs. Every cell it fills must
-cite paragraphs spoken by that side (validated here); a result that fails validation is never shown.
+The model only sees the 主文 and the numbered, speaker-labelled 理由 paragraphs, with every sentence numbered.
+Every cell it fills must cite sentences ("段.句") of paragraphs spoken by that side (validated here); a result that
+fails validation is never shown. Prompt v2: sentence-level citations, and favors = whose argument the court
+adopted on this issue (not who finally won) -- judgment_lab findings and REVIEW_V5 problem 3.
 Database work stays on the calling thread; only call_issues() touches the LLM.
 """
 import json
@@ -18,30 +20,31 @@ from .prep import current_model
 from .segment import SEGMENT_RULES_VERSION
 from .sides import SPEAKER_LABEL, Speaker, numbered_reason, plaintiff_by_rule
 
-ISSUES_PROMPT_VERSION = 1
+ISSUES_PROMPT_VERSION = 2
 ISSUES_MAX_TOKENS = 3000
 ISSUES_MAX_CHARS = 20_000
 MAX_ISSUES = 6
 MAX_TITLE = 30
 MAX_SUMMARY = 60
+MAX_QUOTES = 3
 
 ISSUES_SYSTEM_PROMPT = """你是法律文件整理助手。你會收到最高法院一件民事判決的主文，以及理由欄中已編號、已標示說話者的段落。
 說話者標示的意思：上訴人、被上訴人；當事人（無法判別是哪一方）；原審（原審或第一審法院）；本院（最高法院）。
 你的工作：找出這件判決的爭點，整理各方在每個爭點上的立場。
 規則：
 1. 爭點是當事人實際爭執、而且原審或本院有論述的問題。最多 6 個，依本院論述的順序排列。爭點名稱不超過 30 字。
-2. 每一方的立場用一句話摘要，不超過 60 字，並列出依據的段落編號。只能引用該方的段落：appellant 只能引用「上訴人」或「當事人」段落；appellee 只能引用「被上訴人」或「當事人」段落；lower_court 只能引用「原審」段落；supreme_court 只能引用「本院」段落。
+2. 每一方的立場用一句話摘要，不超過 60 字，並列出依據的原文句子。段落中的 {1}、{2}… 是句子編號，引用寫成「段落編號.句子編號」，例如第 3 段的第 2 句寫成 "3.2"。每格引用 1 到 3 句最直接的句子。只能引用該方的段落：appellant 只能引用「上訴人」或「當事人」段落；appellee 只能引用「被上訴人」或「當事人」段落；lower_court 只能引用「原審」段落；supreme_court 只能引用「本院」段落。
 3. 某一方在這個爭點沒有表示意見時，該欄輸出 null。不要推測。
 4. 本院段落中轉述原審或當事人說法的句子，不是本院的見解。supreme_court 只摘要本院自己的判斷。
 5. supreme_vs_lower：本院對原審在這個爭點的見解，AGREE 是維持，DISAGREE 是指摘或不採，NOT_ADDRESSED 是未論及。
-6. favors：本院在這個爭點的判斷有利於哪一方：APPELLANT、APPELLEE，或 NONE（例如發回再查、無法判斷）。
+6. favors：本院在這個爭點上採取哪一方的說法：APPELLANT（上訴人）、APPELLEE（被上訴人），或 NONE（本院沒有採取任何一方的說法，或無法判斷）。這不是指最後誰勝訴。
 7. plaintiff：第一審起訴的一方是 APPELLANT、APPELLEE，或 UNKNOWN。
 8. 只依提供的文字判斷，不得用你自己的法律知識補充。只輸出 JSON，不要任何其他文字。"""
 
 ISSUES_USER_SUFFIX = """
 
 請輸出：
-{"plaintiff":"APPELLEE","issues":[{"title":"…","appellant":{"summary":"…","paras":[1]},"appellee":null,"lower_court":{"summary":"…","paras":[3,4]},"supreme_court":{"summary":"…","paras":[6]},"supreme_vs_lower":"DISAGREE","favors":"APPELLANT"}]}"""
+{"plaintiff":"APPELLEE","issues":[{"title":"…","appellant":{"summary":"…","quotes":["1.2"]},"appellee":null,"lower_court":{"summary":"…","quotes":["3.1","4.2"]},"supreme_court":{"summary":"…","quotes":["6.3"]},"supreme_vs_lower":"DISAGREE","favors":"APPELLANT"}]}"""
 
 NOTE_LOWER_EMPTY = "原審欄空白，「本院與原審的關係」僅供參考。"
 NOTE_NO_REVERSAL = "主文沒有廢棄原判決，這一列的判斷請對照原文。"
@@ -55,11 +58,30 @@ ALLOWED = {
     "supreme_court": {Speaker.SUPREME_COURT},
 }
 VS = ("AGREE", "DISAGREE", "NOT_ADDRESSED")
+# what the favors column means, by prompt version (v1 was read two ways: REVIEW_V5 problem 3)
+FAVORS_LABEL = {1: "有利", 2: "本院採哪一方說法"}
 FAVORS = ("APPELLANT", "APPELLEE", "NONE")
 PLAINTIFF = ("APPELLANT", "APPELLEE", "UNKNOWN")
 
 
 # ------------------------------------------------------------------ input
+_SENTENCE_END = re.compile(r"(?<=[。；])")
+
+
+def sentences(text: str) -> list[str]:
+    """A paragraph cut after every 。 or ；. A piece of fewer than 6 characters joins the one before it.
+    The numbering the model cites ("段.句") depends on this function: change it only with ISSUES_PROMPT_VERSION."""
+    out: list[str] = []
+    for piece in _SENTENCE_END.split(text):
+        if not piece.strip():
+            continue
+        if out and _len(piece) < 6:
+            out[-1] += piece
+        else:
+            out.append(piece)
+    return [p.strip() for p in out] or [text.strip()]
+
+
 @dataclass
 class IssuesInput:
     main: str
@@ -68,22 +90,27 @@ class IssuesInput:
     too_long: bool
     speakers: dict[int, Speaker] = field(default_factory=dict)
     idx: dict[int, int] = field(default_factory=dict)       # number -> segments.idx
+    sentence_count: dict[int, int] = field(default_factory=dict)
 
 
 def build_input(segments) -> IssuesInput:
     main = "\n".join(s.text for s in segments if s.part == "main")
     rows = numbered_reason(segments)
-    lines = [f"[{n}][{SPEAKER_LABEL[sp]}] {s.text}" for n, sp, s in rows]
+    split = {n: sentences(s.text) for n, _, s in rows}
+    lines = [f"[{n}][{SPEAKER_LABEL[sp]}] " + "".join(f"{{{k}}}{t}" for k, t in enumerate(split[n], 1))
+             for n, sp, s in rows]
     user = "主文：" + main + "\n\n理由段落：\n" + "\n".join(lines) + ISSUES_USER_SUFFIX
     size = len(main) + sum(len(ln) for ln in lines)
     return IssuesInput(main, rows, user, size > ISSUES_MAX_CHARS,
-                       {n: sp for n, sp, _ in rows}, {n: s.index for n, _, s in rows})
+                       {n: sp for n, sp, _ in rows}, {n: s.index for n, _, s in rows},
+                       {n: len(v) for n, v in split.items()})
 
 
 # ------------------------------------------------------------------ validation
 class _Cell(BaseModel):
     summary: str
-    paras: list[int]
+    quotes: list[str] = []          # "段.句" (prompt v2)
+    paras: list[int] = []           # paragraph numbers (v1; still accepted when a cell has no quotes)
 
 
 class _Issue(BaseModel):
@@ -105,6 +132,27 @@ def _len(s: str) -> int:
     return len(re.sub(r"\s", "", s))
 
 
+_QUOTE = re.compile(r"^\s*(\d+)\s*[.．]\s*(\d+)\s*$")
+
+
+def _quotes(c: _Cell) -> list[tuple[int, int]] | None:
+    """(paragraph, sentence) pairs, first MAX_QUOTES distinct; None when one is not written as 段.句."""
+    out: list[tuple[int, int]] = []
+    for q in c.quotes:
+        m = _QUOTE.match(str(q))
+        if not m:
+            return None
+        pair = (int(m.group(1)), int(m.group(2)))
+        if pair not in out:
+            out.append(pair)
+    return out[:MAX_QUOTES]
+
+
+def _cited_paras(c: _Cell) -> list[int]:
+    q = _quotes(c) or []
+    return list(dict.fromkeys([p for p, _ in q] if q else c.paras))
+
+
 def _issue_problem(n: int, it: _Issue, inp: IssuesInput) -> str | None:
     """None when issue n passes every per-issue rule; otherwise the reason (for the failure log)."""
     if not 1 <= _len(it.title) <= MAX_TITLE:
@@ -119,13 +167,19 @@ def _issue_problem(n: int, it: _Issue, inp: IssuesInput) -> str | None:
         filled += 1
         if not 1 <= _len(c.summary) <= MAX_SUMMARY:
             return f"issue {n}.{k}: bad summary length"
-        if not c.paras:
+        q = _quotes(c)
+        if q is None:
+            return f"issue {n}.{k}: a quote is not written as 段.句"
+        if not q and not c.paras:
             return f"issue {n}.{k}: no paragraph cited"
-        for p in c.paras:
+        for p in _cited_paras(c):
             if p not in inp.speakers:
                 return f"issue {n}.{k}: paragraph {p} does not exist"
             if inp.speakers[p] not in ALLOWED[k]:
                 return f"issue {n}.{k}: paragraph {p} is spoken by {inp.speakers[p].value}"
+        for p, t in q:
+            if not 1 <= t <= inp.sentence_count.get(p, 0):
+                return f"issue {n}.{k}: sentence {p}.{t} does not exist"
     if filled < 2:
         return f"issue {n}: fewer than two cells filled"
     if it.supreme_court is None and it.supreme_vs_lower != "NOT_ADDRESSED":
@@ -160,7 +214,8 @@ def parse_issues(raw: str, inp: IssuesInput) -> dict:
         if problem:
             dropped.append({"n": n, "reason": problem})
             continue
-        cells = {k: ({"summary": getattr(it, k).summary.strip(), "paras": list(dict.fromkeys(getattr(it, k).paras))}
+        cells = {k: ({"summary": getattr(it, k).summary.strip(), "paras": _cited_paras(getattr(it, k)),
+                      "quotes": [list(x) for x in _quotes(getattr(it, k))]}
                      if getattr(it, k) else None) for k in CELLS}
         notes = []
         if cells["lower_court"] is None and it.supreme_vs_lower != "NOT_ADDRESSED":
@@ -255,7 +310,9 @@ def ensure_issues(con: sqlite3.Connection, jid: str, client) -> str | None:
         "plaintiff_rule": rule.value if rule else None,
         "plaintiff": plaintiff_agreed(res["plaintiff"], rule),
         "dropped_count": len(res["dropped"]),
-        "issues": [{**it, **{k: ({"summary": it[k]["summary"], "paras": [inp.idx[p] for p in it[k]["paras"]]}
+        # paragraph numbers -> segments.idx; quotes stored as [segments.idx, sentence number from 1]
+        "issues": [{**it, **{k: ({"summary": it[k]["summary"], "paras": [inp.idx[p] for p in it[k]["paras"]],
+                                  "quotes": [[inp.idx[p], t] for p, t in it[k]["quotes"]]}
                                  if it[k] else None) for k in CELLS}} for it in res["issues"]],
     }
     _write(con, jid, "ok", model, stored)
@@ -267,6 +324,7 @@ def format_text(jid: str, stored: dict, segs) -> str:
     by_idx = {s.index: s for s in segs}
     lab = {"APPELLANT": "上訴人", "APPELLEE": "被上訴人"}
     pl = stored.get("plaintiff")
+    version = 1 if any(it[k] and "quotes" not in it[k] for it in stored["issues"] for k in CELLS) else 2
     out = [f"{jid}"]
     for n, it in enumerate(stored["issues"], 1):
         out.append(f"\n爭點 {n}：{it['title']}")
@@ -278,9 +336,13 @@ def format_text(jid: str, stored: dict, segs) -> str:
             c = it[k]
             out.append(f"  {name}：" + (f"{c['summary']}（原文：{'、'.join(str(by_idx[i].index) for i in c['paras'])}）"
                                       if c else "（未表示意見）"))
+            for i, t in (c or {}).get("quotes", []):
+                sents = sentences(by_idx[i].text) if i in by_idx else []
+                if 1 <= t <= len(sents):
+                    out.append(f"    「{sents[t - 1]}」")
         vs = {"AGREE": "維持原審", "DISAGREE": "不採原審", "NOT_ADDRESSED": "未論及"}[it["supreme_vs_lower"]]
         fv = {"APPELLANT": "上訴人", "APPELLEE": "被上訴人", "NONE": "—"}[it["favors"]]
-        out.append(f"  結果：本院：{vs}　有利：{fv}")
+        out.append(f"  結果：本院：{vs}　{FAVORS_LABEL[version]}：{fv}")
         for note in it.get("notes", []):
             out.append(f"  註記：{note}")
     return "\n".join(out)

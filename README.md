@@ -7,18 +7,18 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white">
   <img alt="SQLite FTS5" src="https://img.shields.io/badge/SQLite-FTS5-003B57?logo=sqlite&logoColor=white">
   <img alt="LLM provider" src="https://img.shields.io/badge/LLM-OpenAI%20%7C%20Anthropic%20%7C%20Ollama-6E56CF">
-  <img alt="Tests 333 passing" src="https://img.shields.io/badge/tests-333%20passing-2EA043">
+  <a href="https://github.com/wei0731-95/citechecker/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/wei0731-95/citechecker/actions/workflows/tests.yml/badge.svg"></a>
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <img alt="Not legal advice" src="https://img.shields.io/badge/not%20legal%20advice-%E2%9A%A0-lightgrey">
 </p>
 
 # CiteCheck — 書狀引用查核器
 
-檢查書狀中引用的**法條**與**最高法院民事裁判**：在資料庫裡查不查得到，以及（選用）書狀的說法是不是最高法院自己的見解。
+檢查書狀中引用的**法條**與**最高法院民事裁判**：在資料庫裡查不查得到，以及（選用）書狀的說法是不是最高法院自己的見解。也可以打開任一件最高法院民事判決，看上訴人、被上訴人、原審與最高法院各自的主張，以及本案結果。
 
 > **本工具僅提供引用查核輔助，不構成法律意見，也不能取代律師。** 標示為綠色的引用仍請自行點連結核對原文。
 
-**目錄**：[它能幫你抓到什麼](#它能幫你抓到什麼) · [報告畫面](#報告畫面) · [快速開始](#快速開始) · [範本](#範本) · [架構](#架構) · [防誤判設計](#為什麼可以相信它的判斷防誤判設計) · [擴充與自訂](#擴充與自訂) · [開發](#開發)
+**目錄**：[它能幫你抓到什麼](#它能幫你抓到什麼) · [報告畫面](#報告畫面) · [快速開始](#快速開始) · [判決的各方主張整理](#判決的各方主張整理) · [範本](#範本) · [架構](#架構) · [防誤判設計](#為什麼可以相信它的判斷防誤判設計) · [擴充與自訂](#擴充與自訂) · [開發](#開發)
 
 ---
 
@@ -78,6 +78,21 @@
 docker build -t citecheck .
 ```
 
+**第一次使用：匯入資料（只需做一次）。** 資料庫不在 GitHub 上（`data/*.db` 不進版本控制），要自己下載公開資料匯入：
+
+1. 法規：從[全國法規資料庫開放資料](https://law.moj.gov.tw/api/)下載 `FalV.xml`，放到 `data/raw/laws/`。
+2. 裁判：從[司法院裁判書開放資料](https://opendata.judicial.gov.tw/)下載月份資料包，解壓縮到 `data/raw/judgments/`，每個月一個資料夾，名稱以 `YYYYMM` 開頭（例如 `202605`）。只會匯入其中「最高法院民事」的裁判。
+3. 匯入並建立索引（PowerShell；bash 把 `${PWD}` 換成 `$PWD`）：
+
+```powershell
+docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck ingest-laws data/raw/laws
+docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck ingest-judgments data/raw/judgments
+docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck build-index
+docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck stats
+```
+
+`stats` 會列出法規筆數、已匯入的裁判月份與涵蓋年度。資料庫存在 `data/citecheck.db`。
+
 開啟本機網頁（只有你的電腦連得到）：
 
 ```bash
@@ -134,6 +149,22 @@ docker run --rm -p 127.0.0.1:8000:8000 -v "$PWD:/app" -w /app \
 
 > 勾選「同時比對內容是否相符」時，**含有引用的句子**會傳送到外部 AI 服務。請先刪除姓名、身分證字號、地址等個人資料。不勾選時完全不對外連線。
 
+## 判決的各方主張整理
+
+在首頁下方的「查看一件判決的各方主張整理」輸入字號（例如 `115年度台上字第114號`），或打開 `http://127.0.0.1:8000/judgment?q=字號`，會看到：
+
+| 區塊 | 內容 | 需要 AI？ |
+|---|---|---|
+| 主文與**本案結果** | 依主文判斷：廢棄發回、一部廢棄發回、廢棄自為判決、上訴駁回、再審之訴駁回 | 不需要 |
+| **全文依角色分段** | 每一段標出是上訴人、被上訴人、當事人、原審或最高法院（本院）說的，依顏色區分 | 不需要 |
+| **爭點對照表** | 每個爭點一列：上訴人主張、被上訴人主張、原審見解、最高法院見解，以及本院維持或不採原審、本院採哪一方的說法 | 需要（按按鈕才會呼叫） |
+| **規則檢查** | 本院原文的評價用語（例如「核無違誤」「尚嫌速斷」）與表中判斷相反時提醒；本院有評價、但表中沒有列出的句子也會列出 | 不需要 |
+
+- 爭點表每一格都附**原文句子**（AI 只能填句子編號，程式驗證句子存在、而且出自該方），點「看整段原文」可以看到整段並標出引用的句子。
+- 整理一次後存在資料庫，之後打開不再呼叫 AI。換模型、提示詞版本或切段規則才需要重做，頁面會提示。
+- 傳送到 AI 服務的只有公開的裁判書內容，不含你的書狀。
+- 裁定通常只有最高法院的理由，只顯示分段，不整理爭點。
+
 ## 範本
 
 | 檔案 | 預期結果 | 需要 AI？ |
@@ -176,6 +207,17 @@ flowchart TD
     L --> M
 ```
 
+判決頁（各方主張整理）沿用同一份切段結果：
+
+```mermaid
+flowchart LR
+    S[切段規則<br/>本院／原審／當事人] --> P[說話者規則<br/>上訴人／被上訴人]
+    P --> T[爭點表 LLM<br/>只能填句子編號]
+    T --> V[程式驗證<br/>句子存在、出自該方]
+    V --> R[規則檢查<br/>本案結果、評價用語、漏列]
+    R --> W[判決頁]
+```
+
 ## 為什麼可以相信它的判斷（防誤判設計）
 
 這個工具的原則是**寧可說「不確定」，也不要給錯的綠色**。
@@ -197,7 +239,7 @@ flowchart TD
 - **自動跳脫**：報告由 Jinja2 產生並開啟 autoescape，貼上 `<script>` 只會顯示成文字。表單頁只有一段內嵌 JavaScript（送出時停用按鈕），不載入任何外部資源。
 - **只在 LLM 呼叫時對外連線**；API 金鑰只從環境變數讀取，不寫入任何檔案。
 - **用量上限**：每次查核最多 120 次 API 呼叫、同時最多 4 個；回應以雜湊值為檔名快取在 `data/llm_cache/`（同一個問題不會重複付費）。
-- **測試**：300 多項自動測試，全部使用假的 LLM 回應與暫存資料庫，不呼叫真實 API、不碰正式資料庫。
+- **測試**：400 多項自動測試（GitHub Actions 每次推送都會執行），全部使用假的 LLM 回應與暫存資料庫，不呼叫真實 API、不碰正式資料庫。
 
 ## 擴充與自訂
 
@@ -318,6 +360,24 @@ docker run --rm -v "${PWD}:/app" -w /app `
 
 支援 `.txt`（UTF-8）與 `.docx`。輸出 `report.html` 與 `report.json`。
 
+判決的爭點對照表：
+
+```powershell
+# 印出一件判決的爭點對照表（沒有結果時會呼叫 AI）
+docker run --rm -v "${PWD}:/app" -w /app -e CITECHECK_PROVIDER -e CITECHECK_MODEL -e OPENAI_API_KEY `
+  citecheck citecheck issues "115年度台上字第114號"
+
+# 抽樣 20 份判決產生爭點表，寫到 docs/issues_samples/
+docker run --rm -v "${PWD}:/app" -w /app -e CITECHECK_PROVIDER -e CITECHECK_MODEL -e OPENAI_API_KEY `
+  citecheck citecheck issues-samples --n 20
+
+# 用「另一個」模型複核同一批爭點表的忠實率與涵蓋率（不能和 CITECHECK_MODEL 相同）
+docker run --rm -v "${PWD}:/app" -w /app -e CITECHECK_MODEL -e CITECHECK_REVIEW_MODEL -e CITECHECK_REVIEW_PROVIDER `
+  -e OPENAI_API_KEY -e ANTHROPIC_API_KEY citecheck citecheck issues-review --n 20
+```
+
+`issues-review` 輸出 `docs/issues_samples/_review.md`（忠實率門檻 0.90、涵蓋率門檻 0.80）與逐格的 `_review.jsonl`。數字都是 AI 對 AI 的檢查，未經人工複核。
+
 ## 開發
 
 ```bash
@@ -326,7 +386,9 @@ docker run --rm -v "${PWD}:/app" -w /app citecheck pytest -q
 ```
 
 - 程式碼：`src/citecheck/`（`extract` 抽取、`verify` L1、`segment` 切段、`prep` 轉述句、`retrieve` 檢索、`judge` 比對與規則、`statute_check` 法條比對、`suggest` 相近裁判、`report`／`templates` 報告、`server` 網頁）。
-- 規格：`SPEC.md`、`SPEC_V2.md`；切段規則：`docs/SEGMENT_RULES.md`；資料表：`docs/DATA_SCHEMA.md`；進度與已知問題：`docs/PROGRESS.md`。
+- 判決頁：`segment`（切段規則第 4 版）、`sides` 說話者、`issues` 爭點表（提示詞第 2 版，逐句引用）、`court_rules` 本案結果與評價用語、`judgment_view`、`issues_review` 複核。
+- 規格：`SPEC.md`～`SPEC_V5.md`；切段規則：`docs/SEGMENT_RULES.md`；資料表：`docs/DATA_SCHEMA.md`；進度與已知問題：`docs/PROGRESS.md`、`docs/REVIEW_V5.md`。
+- GitHub Actions（`.github/workflows/tests.yml`）在每次推送與 pull request 時執行全部測試；測試不需要資料庫、不呼叫任何 API。
 - `data/raw/`、`data/*.db`、`data/llm_cache/` 不進版本控制。
 
 ## 授權

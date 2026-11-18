@@ -342,5 +342,29 @@ def issues_samples_cmd(n: int = typer.Option(20, "--n", help="抽樣份數"),
     typer.echo(summary)
 
 
+@app.command("issues-review")
+def issues_review_cmd(n: int = typer.Option(20, "--n", help="抽樣份數（與 issues-samples 相同的抽樣）"),
+                      seed: int = typer.Option(42, "--seed", help="亂數種子"),
+                      db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑"),
+                      out: Path = typer.Option(Path("docs/issues_samples"), "--out", help="輸出資料夾")):
+    """用另一個 AI 模型逐格複核爭點表的忠實率與涵蓋率，寫到 _review.jsonl 與 _review.md（需要 API 金鑰）。"""
+    import os
+
+    from .issues_review import review_samples
+    from .llm import CachingClient, LLMConfigError, review_client_from_env
+
+    try:
+        base = review_client_from_env()
+    except LLMConfigError as e:
+        typer.echo(f"{e}。issues-review 需要另一個模型：設定 CITECHECK_REVIEW_MODEL（必要）與"
+                   "CITECHECK_REVIEW_PROVIDER（選用），金鑰沿用 ANTHROPIC_API_KEY／OPENAI_API_KEY。未執行。", err=True)
+        raise typer.Exit(2)
+    if base.model == os.environ.get("CITECHECK_MODEL"):
+        typer.echo("複核模型與產生爭點表的模型相同（CITECHECK_MODEL），等於自己檢查自己，未執行。", err=True)
+        raise typer.Exit(2)
+    con = connect(db)
+    typer.echo(review_samples(con, CachingClient(base, base.model), out, n, seed))
+
+
 if __name__ == "__main__":
     app()

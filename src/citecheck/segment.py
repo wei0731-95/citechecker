@@ -15,7 +15,7 @@ from .models import SegmentRole
 # ------------------------------------------------------------------ markers
 # Starting candidates from SPEC 7.1; revised against real data in docs/SEGMENT_RULES.md.
 # Bump by hand whenever the segmentation rules change (build-index rebuilds when it differs).
-SEGMENT_RULES_VERSION = 3
+SEGMENT_RULES_VERSION = 4
 
 PARTY_MARKERS = [
     "上訴人主張", "被上訴人主張", "本件上訴人主張", "被上訴人則以", "上訴人則以",
@@ -44,6 +44,11 @@ _STRONG_STARTS = ("據上論結", "惟按", "惟查", "本院", "經核")
 # validating on real data; checked after the explicit markers).
 _PARTY_CLAUSE = re.compile(r"^[^，。：；]{1,40}?(?:主張|則以|辯稱|抗辯|陳稱|略以)")
 _LEAD_JUNK = re.compile(r"^[\s　​﻿]+")
+# 切段規則第 4 版 S6：判決中，一段當事人陳述裡接著寫對方的抗辯或原審的理由時，從句號後切開
+# （3,030 份文件中 10 段／10 份，全部是真正的分界）。
+_INLINE_TURN = re.compile(
+    r"。(?=(?:本件)?(?:被上訴人|上訴人)[^，。：；]{0,20}?(?:則以|辯稱|抗辯|略以)[：:，,]"
+    r"|(?:而)?原(?:審|法院)[^。：]{0,80}?(?:無非以|係以|略以|則以|以)[：:])")
 # SPEC_V3 H1. 原審理由的結尾句。用在「段落去掉頭尾空白後的最後 45 個字」上。
 _LOWER_END = re.compile(r"等[詞語情][，,]?資?為其(?:判斷|論斷|心證)之基礎。?$")
 # 同一句型出現在段落中間（後面還有文字）。
@@ -66,10 +71,25 @@ def _split_lower_end(paras: list[str]) -> list[str]:
     return out
 
 
-def _backfill_lower(reason: list["Segment"]) -> None:
-    """H1 rule 3: from the first LOWER_MARKERS paragraph of each round up to its 結尾句 -> LOWER_COURT."""
+def _split_inline_turns(paras: list[str]) -> list[str]:
+    """S6 (判決 only): split a party paragraph where the other side's reply or the lower court's reasoning begins."""
+    out: list[str] = []
+    for p in paras:
+        role, _ = role_of(p, judgment=True)
+        cuts = [m.start() + 1 for m in _INLINE_TURN.finditer(p)] if role == SegmentRole.PARTY_CLAIM else []
+        for a, b in zip([0] + cuts, cuts + [len(p)]):
+            if p[a:b].strip():
+                out.append(p[a:b].strip())
+    return out
+
+
+def _backfill_lower(reason: list["Segment"], stop: int | None = None) -> None:
+    """H1 rule 3: from the first LOWER_MARKERS paragraph of each round up to its 結尾句 -> LOWER_COURT.
+    `stop`: index of the court's 「本院」 heading; nothing from there on is backfilled (rule S5)."""
     prev = -1
     for i, s in enumerate(reason):
+        if stop is not None and i >= stop:
+            break
         if not _ends_lower(s.text):
             continue
         a = next((k for k in range(prev + 1, i + 1) if reason[k].marker in LOWER_MARKERS + LOWER_MARKERS_CASE), None)
@@ -177,23 +197,30 @@ def segment(full_text: str) -> list[Segment]:
     state = SegmentRole.SUPREME_COURT if "裁定" in first_line else SegmentRole.UNKNOWN
     is_ruling = "裁定" in first_line
     seen_supreme = seen_heading = False                          # SPEC_V5 S3, S4
+    heading_at = None
     first_reason = len(segs)
-    for p in _split_lower_end(_reflow(reason)):                  # H1 rule 1
+    paras = _split_lower_end(_reflow(reason))                    # H1 rule 1
+    if not is_ruling:
+        paras = _split_inline_turns(paras)                       # S6
+    for p in paras:
         role, marker = role_of(p, judgment=not is_ruling)        # SPEC_V5 S1
         if role == SegmentRole.PARTY_CLAIM and not is_ruling and (
                 (seen_supreme and marker in COURT_RECAP_MARKERS)  # S3
                 or seen_heading):                                 # S4
             role = SegmentRole.SUPREME_COURT
+        if role == SegmentRole.LOWER_COURT and not is_ruling and seen_heading:
+            role = SegmentRole.SUPREME_COURT                     # S5
         if role is not None:
             state = role
         if state == SegmentRole.SUPREME_COURT:
             seen_supreme = True
-        if marker == "本院":
+        if marker == "本院" and not seen_heading:
             seen_heading = True
+            heading_at = len(segs) - first_reason
         add(state, p, "reason", marker)
         if _ends_lower(p):                                       # H1 rule 2
             state = SegmentRole.SUPREME_COURT
-    _backfill_lower(segs[first_reason:])                         # H1 rule 3
+    _backfill_lower(segs[first_reason:], heading_at)             # H1 rule 3 (stops at the heading: S5)
     if any(ln.strip() for ln in footer):
         add(SegmentRole.UNKNOWN, " ".join(ln.strip() for ln in footer if ln.strip()), "footer")
     return segs

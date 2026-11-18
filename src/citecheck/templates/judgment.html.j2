@@ -33,6 +33,13 @@ details{margin-top:6px}
 summary{cursor:pointer;color:var(--accent);font-size:.88rem}
 .src{border-left:4px solid var(--line);padding:4px 8px;margin:6px 0;font-size:.88rem;background:var(--card);white-space:pre-wrap;word-break:break-word;max-height:14em;overflow:auto}
 .src .who,.seg .who{font-weight:700;font-size:.82rem}
+.quote{display:block;margin:6px 0 0;padding:2px 8px;border-left:3px solid var(--accent);font-size:.88rem;color:var(--fg)}
+.quote a{font-size:.8rem;margin-left:4px}
+mark{background:#fff3b0;color:inherit;padding:0 1px}
+@media (prefers-color-scheme:dark){mark{background:#5c4d00}}
+.outcome{font-weight:700;margin:4px 0}
+.check{border:1px solid var(--line);border-left:5px solid var(--lower);border-radius:6px;padding:8px 14px;margin:12px 0;background:var(--card)}
+.check ul{margin:6px 0 0;padding-left:1.2em}
 @media (max-width:820px){
  table.issues,table.issues tbody,table.issues tr,table.issues td{display:block;width:100%}
  table.issues thead{display:none}
@@ -74,6 +81,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 {% if not v.has_segments %}<p class="msg">{{ no_index }}</p>{% endif %}
 <h2>主文</h2>
 <blockquote>{{ v.main or "（沒有主文資料）" }}</blockquote>
+{% if v.outcome %}<p class="outcome">本案結果：{{ v.outcome }}</p><p class="meta">{{ v.outcome_basis }}</p>{% endif %}
 
 <h2>爭點對照表</h2>
 {% macro post_form() %}<form method="post" action="/judgment/issues" id="f">
@@ -89,11 +97,12 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:v
 <tbody>
 {% for it in v.table %}<tr>
 <td class="title">{% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}{{ it.title }}{% for n in it.notes %}<div class="note">{{ n }}</div>{% endfor %}</td>
-{% for c in it.cells %}<td data-label="{{ v.columns[loop.index0] }}">{% if c %}{{ c.summary }}<details><summary>看原文</summary>{% for p in c.paras %}<div class="src"><span class="who">[{{ p.n }}] {{ p.label }}</span>　<a href="#p{{ p.idx }}">到全文</a><br>{{ p.text }}</div>{% endfor %}</details>{% else %}<span class="empty">{{ empty_cell }}</span>{% endif %}</td>{% endfor %}
-<td data-label="{{ v.columns[4] }}">本院：{{ it.vs }}<br>有利：{{ it.favors }}</td>
+{% for c in it.cells %}<td data-label="{{ v.columns[loop.index0] }}">{% if c %}{{ c.summary }}{% for q in c.quotes %}<span class="quote">「{{ q.text }}」<a href="#p{{ q.idx }}">[{{ q.n }}]</a></span>{% endfor %}<details><summary>{{ "看整段原文" if c.quotes else "看原文" }}</summary>{% for p in c.paras %}<div class="src"><span class="who">[{{ p.n }}] {{ p.label }}</span>　<a href="#p{{ p.idx }}">到全文</a><br>{% for piece in p.pieces %}{% if piece.mark %}<mark>{{ piece.text }}</mark>{% else %}{{ piece.text }}{% endif %}{% endfor %}</div>{% endfor %}</details>{% else %}<span class="empty">{{ empty_cell }}</span>{% endif %}</td>{% endfor %}
+<td data-label="{{ v.columns[4] }}">本院：{{ it.vs }}<br>{{ it.favors_label }}：{{ it.favors }}</td>
 </tr>{% endfor %}
 </tbody></table>
 {% if v.dropped_message %}<p class="msg">{{ v.dropped_message }}</p>{% endif %}
+{% if v.missed %}<div class="check">{{ v.missed_title }}<ul>{% for m in v.missed %}<li>「{{ m.text }}」（{{ m.stance }}）<a href="#p{{ m.idx }}">[{{ m.n }}]</a></li>{% endfor %}</ul></div>{% endif %}
 {% elif v.status_message %}
 <p class="msg">{{ v.status_message }}</p>
 {% if v.post_button %}{{ post_form() }}{% endif %}

@@ -144,7 +144,7 @@ def test_table_tags_details_and_plaintiff_label(env):
     for col in ("上訴人主張（第一審被告）", "被上訴人主張（第一審原告）", "原審見解", "最高法院見解", "結果"):
         assert col in html
     assert TAG_CONTESTED in html and TAG_DISAGREE in html
-    assert "<details><summary>看原文</summary>" in html and "本院：不採原審" in html and "有利：上訴人" in html
+    assert "<details><summary>看原文</summary>" in html and "本院：不採原審" in html and "本院採哪一方說法：上訴人" in html   # prompt v2 label
     assert BUTTON_TEXT not in html and "契約是否有效應依意思表示解釋" in html
 
 
@@ -308,7 +308,7 @@ def test_u3_stale_result_notice(env, monkeypatch):
     store(db, a)
     monkeypatch.setenv("CITECHECK_MODEL", "B")
     html = get(s, JID)[1]
-    assert "這份整理是用 A（issues_prompt 第 1 版）產生的，與目前的設定不同。" in html
+    assert "這份整理是用 A（issues_prompt 第 2 版）產生的，與目前的設定不同。" in html
     assert BUTTON_REFRESH in html and "看原文" in html and html.count('action="/judgment/issues"') == 1
     monkeypatch.setenv("CITECHECK_MODEL", "A")
     assert "與目前的設定不同" not in get(s, JID)[1]
@@ -397,3 +397,64 @@ def test_judgment_page_legend_explains_other(env):
     s, _ = env
     _, html = get(s, JID)
     assert OTHER_LEGEND in html
+
+
+# ---------------------------------------------------------------- prompt v2 quotes and rule checks (2026-11-18)
+def ai_v2(supreme=True, vs="DISAGREE"):
+    it = {"title": "契約是否有效",
+          "appellant": {"summary": "主張契約無效", "quotes": ["2.1"]},
+          "appellee": {"summary": "主張上訴人未給付價金", "quotes": ["1.1"]},
+          "lower_court": {"summary": "認定契約有效", "quotes": ["3.1"]},
+          "supreme_court": {"summary": "原審未詳查", "quotes": ["4.1"]} if supreme else None,
+          "supreme_vs_lower": vs if supreme else "NOT_ADDRESSED", "favors": "APPELLANT" if supreme else "NONE"}
+    return json.dumps({"plaintiff": "APPELLEE", "issues": [it]}, ensure_ascii=False)
+
+
+def test_quoted_sentences_are_shown_and_marked(env):
+    s, db = env
+    assert store(db, MockClient(ai_v2())) == "ok"
+    html = get(s, JID)[1]
+    assert "「四、本院按契約是否有效，應依意思表示解釋，原審未詳查，自有可議。」" in html
+    assert "<mark>四、本院按契約是否有效" in html and "看整段原文" in html
+
+
+def test_outcome_line(env):
+    s, _ = env
+    assert "本案結果：原判決廢棄，發回更審" in get(s, JID)[1]
+    assert "本案結果" not in get(s, "TPSV,115,台上,2,20260101,1")[1]            # a 裁定
+
+
+def test_stance_check_warns_when_the_wording_disagrees(env):
+    s, db = env
+    assert store(db, MockClient(ai_v2(vs="AGREE"))) == "ok"
+    html = get(s, JID)[1]
+    assert "規則檢查：本院原文用語「可議」看起來是「不採原審」，與表中的「維持原審」不同" in html
+
+
+def test_no_stance_warning_when_they_agree(env):
+    s, db = env
+    assert store(db, MockClient(ai_v2())) == "ok"
+    assert "規則檢查：本院原文用語" not in get(s, JID)[1]
+
+
+def test_uncovered_evaluation_is_listed(env):
+    s, db = env
+    assert store(db, MockClient(ai_v2(supreme=False))) == "ok"
+    html = get(s, JID)[1]
+    assert "表中可能漏了爭點" in html and "（不採原審）" in html
+
+
+def test_v1_result_keeps_its_favors_label(env):
+    s, db = env
+    con = connect(db)
+    idx = con.execute("SELECT idx FROM segments WHERE jid=? AND text LIKE '四、%'", (JID,)).fetchone()[0]
+    cell = {"summary": "原審未詳查", "paras": [idx]}
+    res = {"plaintiff": None, "plaintiff_ai": "APPELLEE", "plaintiff_rule": None, "dropped_count": 0,
+           "issues": [{"title": "契約是否有效", "appellant": None, "appellee": None, "lower_court": cell,
+                       "supreme_court": cell, "supreme_vs_lower": "DISAGREE", "favors": "APPELLANT", "notes": []}]}
+    con.execute("INSERT INTO judgment_issues(jid, status, model, prompt_version, segment_rules_version, created_at, "
+                "result_json) VALUES(?,?,?,?,?,?,?)", (JID, "ok", "A", 1, 4, "2026", json.dumps(res, ensure_ascii=False)))
+    con.commit()
+    con.close()
+    html = get(s, JID)[1]
+    assert "有利：上訴人" in html and "issues_prompt 第 1 版" in html and "<details><summary>看原文</summary>" in html

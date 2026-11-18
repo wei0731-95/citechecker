@@ -205,3 +205,37 @@ def test_v5_s4_party_paragraphs_after_the_courts_heading_are_the_courts():
 def test_v5_s3_s4_do_not_apply_to_rulings():
     segs = _v5(["一、上訴論旨略以：原裁定不當。", "二、本院按甲見解。", "三、上訴人主張乙。"], "裁定")
     assert [s.role for s in segs] == [R.PARTY_CLAIM, R.SUPREME_COURT, R.PARTY_CLAIM]   # same as v2
+
+
+# ---------------------------------------------------------------- segmentation rules v4 (S5, S6)
+def test_v4_s5_lower_marked_paragraphs_after_the_courts_heading_are_the_courts():
+    segs = _v5(["一、上訴人主張：甲。", "二、原審以：乙等詞，為其判斷之基礎。", "三、本院之判斷：",
+                "㈠原審未詳查丙，遽為不利上訴人之判斷，自有可議。", "㈡本件事實尚有未明。"])
+    assert segs[1].role == R.LOWER_COURT
+    assert [s.role for s in segs][3:] == [R.SUPREME_COURT, R.SUPREME_COURT]
+    assert segs[3].marker == "原審"                                      # marker kept, role changed
+
+
+def test_v4_s5_backfill_stops_at_the_heading():
+    # a 結尾句 after the heading must not pull the court's 「原審…」 paragraph back to the lower court
+    segs = _v5(["一、上訴人主張：甲。", "二、本院之判斷：", "㈠原審認定乙。", "㈡丙等詞，為其判斷之基礎。"])
+    assert [s.role for s in segs][2:] == [R.SUPREME_COURT, R.SUPREME_COURT]
+
+
+def test_v4_s5_does_not_apply_to_rulings():
+    segs = _v5(["一、本院按甲見解。", "二、原審認乙。"], "裁定")
+    assert segs[1].role == R.LOWER_COURT                                  # same as v3
+
+
+def test_v4_s6_party_paragraph_is_split_where_the_reply_and_the_lower_court_begin():
+    segs = _v5(["本件上訴人主張：甲等情。被上訴人則以：乙等語，資為抗辯。原審維持第一審判決，無非以：丙等詞，為其判斷之基礎。",
+                "惟查丁，自有可議。"])
+    assert [(s.role, s.text[:4]) for s in segs] == [
+        (R.PARTY_CLAIM, "本件上訴"), (R.PARTY_CLAIM, "被上訴人"), (R.LOWER_COURT, "原審維持"), (R.SUPREME_COURT, "惟查丁，")]
+
+
+def test_v4_s6_only_splits_party_paragraphs_of_judgments():
+    court = "按甲。上訴人則以：乙。"                                         # the court recounting a reply: not split
+    assert len(_v5([court])) == 1
+    ruling = "本件上訴人主張：甲。被上訴人則以：乙。"
+    assert len(_v5([ruling], "裁定")) == 1
