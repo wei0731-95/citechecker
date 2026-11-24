@@ -1,72 +1,83 @@
-<!doctype html>
+{% from "_chrome.html.j2" import theme_css, site_header %}<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>書狀引用查核</title>
 <style>
-:root{--bg:#fff;--fg:#1f2328;--muted:#5d6670;--line:#d0d7de;--card:#f6f8fa;--accent:#0b5cad;--err:#c62828;
---green:#d1f2d6;--red:#ffd0cc;--orange:#ffe2b8;--gray:#e4e7eb}
-@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e6e8ea;--muted:#9aa4ad;--line:#343b42;--card:#1c2126;--accent:#6cb2ff;--err:#ff6b5e;
---green:#1d4a2a;--red:#5a2724;--orange:#5a4020;--gray:#32383e}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Noto Sans TC","Microsoft JhengHei",sans-serif}
-main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:1.7rem;margin:0 0 4px}
-.statement{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:10px 14px;background:var(--card);font-weight:600;margin:12px 0 20px}
-.error{border:1px solid var(--err);border-left:5px solid var(--err);border-radius:6px;padding:10px 14px;margin:0 0 16px;font-weight:600}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
-@media (max-width:820px){.layout{grid-template-columns:1fr}}
-.step{font-weight:700;margin:0 0 6px;font-size:1.05rem}
-.step .no{display:inline-block;width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:var(--accent);color:var(--bg);font-size:.9rem;margin-right:6px}
-.hint{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
-.lookup{margin-top:36px;border-top:1px solid var(--line);padding-top:8px}
-.lookup h2{font-size:1.15rem;margin:12px 0 8px}
-.lookup label{display:block;font-weight:700;margin:0 0 4px}
-.lookup input{font:inherit;padding:8px 10px;width:100%;max-width:26em;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
-.lookup button{margin:0 0 0 8px;padding:8px 22px;font-size:1rem}
-textarea{width:100%;min-height:380px;padding:12px;font:inherit;line-height:1.8;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;resize:vertical}
-textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
-.option{display:block;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:22px 0 0;background:var(--card);cursor:pointer}
-.option input{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px}
-.option .hint{margin-left:26px}
-button{margin-top:22px;font:inherit;font-size:1.1rem;font-weight:700;padding:12px 32px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);cursor:pointer}
-button:disabled{opacity:.65;cursor:default}
-aside{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--card)}
-aside h2{font-size:1.05rem;margin:0 0 10px}
-aside dl{margin:0} aside dt{margin-top:10px} aside dd{margin:2px 0 0;color:var(--muted);font-size:.9rem;line-height:1.5}
-.badge{display:inline-block;border-radius:999px;padding:1px 12px;font-size:.88rem;font-weight:700}
-.green{background:var(--green)} .red{background:var(--red)} .orange{background:var(--orange)} .gray{background:var(--gray)}
+{{ theme_css() }}
+.pagehead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 56px;align-items:end}
+.pagehead h1{font-size:2.4rem}
+.pagehead .disclaim{margin:0;border-left:1px solid var(--line);padding-left:24px}
+@media (max-width:820px){.pagehead{grid-template-columns:1fr}.pagehead .disclaim{border-left:0;padding-left:0}}
+.sec{padding:36px 0 8px}
+.step{display:flex;align-items:baseline;gap:14px;margin:0 0 12px;font-family:var(--serif);font-size:1.2rem;font-weight:700}
+.step .no{color:var(--seal);font-size:1rem;letter-spacing:.1em}
+textarea{display:block;width:100%;min-height:400px;padding:20px 22px;line-height:1.9;resize:vertical;font-size:1rem}
+textarea::placeholder{color:var(--muted)}
+.hint{color:var(--muted);font-size:.88rem;margin:8px 0 0;line-height:1.6}
+.option{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;background:var(--surface);border:1px solid var(--line);cursor:pointer}
+.option input{width:18px;height:18px;margin:5px 0 0;flex:none;accent-color:var(--seal)}
+.option .hint{display:block;margin-top:4px}
+.submit{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.submit button{font-size:1.05rem;padding:13px 40px}
+/* legend: a ruled strip, not a sidebar */
+.legend{margin-top:48px;border-top:2px solid var(--rule)}
+.legend h2{font-size:1rem;letter-spacing:.12em;margin:14px 0 4px}
+.legend dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.legend dl>div{padding:14px 20px 16px 0;border-top:1px solid var(--line)}
+.legend dl>div+div{padding-left:20px;border-left:1px solid var(--line)}
+.legend dd{margin:8px 0 0;color:var(--muted);font-size:.88rem;line-height:1.6}
+@media (max-width:820px){.legend dl{grid-template-columns:1fr 1fr}.legend dl>div:nth-child(3){padding-left:0;border-left:0}}
+/* judgment lookup band */
+.lookup{margin-top:56px;background:var(--sunk);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.lookup .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px 56px;padding-top:40px;padding-bottom:40px;align-items:start}
+@media (max-width:820px){.lookup .wrap{grid-template-columns:1fr}}
+.lookup h2{font-size:1.4rem;margin:0}
+.lookup label{display:block;font-weight:700;font-size:.9rem;margin:0 0 6px}
+.lookup .line{display:flex;gap:10px}
+.lookup input{flex:1;min-width:0;padding:10px 12px}
+.lookup .error{margin-top:0}
 </style>
 </head>
 <body>
+{{ site_header("check") }}
 <main>
-<h1>書狀引用查核</h1>
-<p class="statement">{{ header }}</p>
+<div class="wrap">
+<div class="pagehead">
+<div><p class="eyebrow">法條 ・ 最高法院民事裁判</p><h1>書狀引用查核</h1></div>
+<p class="disclaim">{{ header }}</p>
+</div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<div class="layout">
 <form method="post" action="/check" id="f">
-<p class="step"><label for="text"><span class="no">1</span>貼上書狀文字</label></p>
+<div class="sec">
+<p class="step"><span class="no">壹</span><label for="text">貼上書狀文字</label></p>
 <textarea id="text" name="text" placeholder="請貼上書狀文字（最多 50,000 字）"{% if not lookup_error %} autofocus{% endif %}>{{ text }}</textarea>
 <p class="hint">{{ text_hint }}</p>
-<p class="step" style="margin-top:22px"><span class="no">2</span>選擇查核範圍</p>
-<label class="option" style="margin-top:0"><input type="checkbox" name="l2" value="1"{% if l2 %} checked{% endif %}>{{ l2_label }}<span class="hint" style="display:block">{{ l2_hint }}</span></label>
-<button type="submit" id="go">開始查核</button>
+</div>
+<div class="sec">
+<p class="step"><span class="no">貳</span>選擇查核範圍</p>
+<label class="option"><input type="checkbox" name="l2" value="1"{% if l2 %} checked{% endif %}><span>{{ l2_label }}<span class="hint">{{ l2_hint }}</span></span></label>
+</div>
+<div class="submit"><button type="submit" id="go">開始查核</button></div>
 </form>
-<aside>
-<h2>{{ legend_title }}</h2>
-<dl>{% for color, label, help in legend %}<dt><span class="badge {{ color }}">{{ label }}</span></dt><dd>{{ help }}</dd>{% endfor %}</dl>
-</aside>
+<section class="legend" aria-labelledby="lg">
+<h2 id="lg">{{ legend_title }}</h2>
+<dl>{% for color, label, help in legend %}<div><dt><span class="badge {{ color }}">{{ label }}</span></dt><dd>{{ help }}</dd></div>{% endfor %}</dl>
+</section>
 </div>
 <section class="lookup" id="lookup">
-<h2>查看一件判決的各方主張整理</h2>
+<div class="wrap">
+<div><p class="eyebrow">裁判檢視</p><h2>查看一件判決的各方主張整理</h2></div>
+<div>
 {% if lookup_error %}<p class="error" role="alert">{{ lookup_error }}</p>{% endif %}
 <form method="get" action="/judgment">
 <label for="q">字號或 JID</label>
-<input id="q" name="q" placeholder="例如：115年度台上字第114號" value="{{ lookup_q }}"{% if lookup_error %} autofocus{% endif %}>
-<button type="submit">查看</button>
+<div class="line"><input id="q" name="q" placeholder="例如：115年度台上字第114號" value="{{ lookup_q }}"{% if lookup_error %} autofocus{% endif %}><button type="submit" class="ghost">查看</button></div>
 </form>
 <p class="hint">只收錄最高法院民事裁判。查看本身不呼叫 AI；要整理爭點時，頁面上會另外詢問。</p>
+</div>
+</div>
 </section>
 </main>
 <script>

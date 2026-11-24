@@ -1,0 +1,70 @@
+{#- Shared look for every page: colour tokens, type, the site header. Pages import these macros. -#}
+{% macro theme_css() -%}
+:root{
+--paper:#F6F2EA;--surface:#FFFDF8;--sunk:#EFE9DD;--ink:#1B2335;--muted:#5C6270;--line:#DCD3C2;--rule:#1B2335;
+--seal:#9B2D22;--seal-ink:#FFFDF8;--link:#1E3A5F;--focus:#9B2D22;
+--ok:#2F6B45;--ok-bg:#E2ECDF;--check:#9B2D22;--check-bg:#F4DCD7;--notice:#8A560C;--notice-bg:#F3E4C8;--unknown:#596070;--unknown-bg:#E5E2DA;
+--serif:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",serif;
+--sans:"Noto Sans TC","Source Han Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+--mono:Consolas,"SFMono-Regular",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{
+--paper:#13171E;--surface:#1A1F28;--sunk:#10141A;--ink:#ECE6D9;--muted:#A6ACB8;--line:#323947;--rule:#ECE6D9;
+--seal:#E0897C;--seal-ink:#13171E;--link:#9DBBE0;--focus:#E0897C;
+--ok:#8CC79F;--ok-bg:#1F3326;--check:#F0978B;--check-bg:#3D2220;--notice:#E3B26A;--notice-bg:#3A2D17;--unknown:#B0B5C0;--unknown-bg:#2A2F38}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 var(--sans)}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--seal)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+/* site header */
+.site{background:var(--surface);border-bottom:1px solid var(--line)}
+.site::before{content:"";display:block;height:4px;background:var(--seal)}
+.site .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;min-height:68px}
+.brand{display:flex;align-items:baseline;gap:12px;color:var(--ink);text-decoration:none}
+.brand:hover{color:var(--ink)}
+.brand .mark{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1.5px solid var(--seal);color:var(--seal);font-family:var(--serif);font-weight:700;font-size:15px;line-height:1;align-self:center}
+.brand .name{font-family:var(--serif);font-weight:700;font-size:1.2rem;letter-spacing:.06em}
+.brand .en{font-size:.78rem;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+@media (max-width:640px){.brand .en{display:none}}
+.nav{display:flex;gap:4px 28px;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;font-size:.95rem;padding:22px 0 20px;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current=page]{color:var(--ink);font-weight:700;border-bottom-color:var(--seal)}
+@media (max-width:640px){.nav a{padding:6px 0 10px}}
+/* page head */
+.eyebrow{margin:0 0 6px;font-size:.8rem;font-weight:700;letter-spacing:.2em;color:var(--seal)}
+.pagehead{padding:44px 0 28px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-size:2rem;line-height:1.35;margin:0}
+.disclaim{margin:14px 0 0;color:var(--muted);font-size:.92rem;max-width:52em}
+/* status labels */
+.badge{display:inline-block;border:1px solid currentColor;border-radius:2px;padding:0 8px;font-size:.82rem;font-weight:700;line-height:1.7;white-space:nowrap}
+.green{background:var(--ok-bg);color:var(--ok)} .red{background:var(--check-bg);color:var(--check)}
+.orange{background:var(--notice-bg);color:var(--notice)} .gray{background:var(--unknown-bg);color:var(--unknown)}
+/* messages, buttons */
+.error{border:1px solid var(--check);background:var(--check-bg);color:var(--ink);padding:10px 14px;margin:16px 0;font-weight:600}
+button{font:inherit;font-weight:700;letter-spacing:.08em;padding:11px 28px;border:1px solid var(--seal);border-radius:2px;background:var(--seal);color:var(--seal-ink);cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.6;cursor:default;filter:none}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:2px}
+input:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+blockquote{margin:6px 0 12px;padding:8px 0 8px 16px;border-left:2px solid var(--line);font-family:var(--serif);white-space:pre-wrap;word-break:break-word}
+/* footer */
+footer.site-foot{margin-top:64px;border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.86rem}
+footer.site-foot .wrap{padding-top:20px;padding-bottom:32px}
+footer.site-foot p{margin:.4em 0}
+{%- endmacro %}
+
+{% macro site_header(active="", links=true) -%}
+<header class="site"><div class="wrap">
+{% if links %}<a class="brand" href="/">{% else %}<span class="brand">{% endif %}<span class="mark" aria-hidden="true">引</span><span class="name">書狀引用查核</span><span class="en">CiteCheck</span>{% if links %}</a>{% else %}</span>{% endif %}
+{% if links %}<nav class="nav" aria-label="主要功能">
+<a href="/"{% if active == "check" %} aria-current="page"{% endif %}>書狀查核</a>
+<a href="/#lookup"{% if active == "judgment" %} aria-current="page"{% endif %}>判決各方主張</a>
+</nav>{% endif %}
+</div></header>
+{%- endmacro %}
