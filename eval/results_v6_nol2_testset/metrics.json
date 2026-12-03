@@ -1,0 +1,45 @@
+{
+  "n_items": 30,
+  "n_gold_citations": 42,
+  "n_matched": 42,
+  "extraction_recall": {
+    "num": 42,
+    "den": 42,
+    "rate": 1.0,
+    "ci95": [
+      0.9162,
+      1.0
+    ]
+  },
+  "l1_accuracy": {
+    "num": 39,
+    "den": 42,
+    "rate": 0.9285714285714286,
+    "ci95": [
+      0.8099,
+      0.9754
+    ]
+  },
+  "skipped_not_covered": 0,
+  "not_in_force_match": {
+    "num": 0,
+    "den": 0,
+    "rate": null,
+    "ci95": null
+  },
+  "other_authorities_match": {
+    "num": 0,
+    "den": 0,
+    "rate": null,
+    "ci95": null
+  },
+  "unrecognized_match": {
+    "num": 0,
+    "den": 0,
+    "rate": null,
+    "ci95": null
+  },
+  "l2": null,
+  "statute_l2": null,
+  "note": "L2 未執行（--no-l2）"
+}

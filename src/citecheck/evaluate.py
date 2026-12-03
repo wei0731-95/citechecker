@@ -29,6 +29,29 @@ def ratio(num: int, den: int) -> dict:
     return {"num": num, "den": den, "rate": (num / den) if den else None}
 
 
+def wilson_ci(num: int, den: int, z: float = 1.96) -> list[float] | None:
+    """95% Wilson score interval for num/den (SPEC_V6 Phase 0.1); None when den is 0."""
+    if not den:
+        return None
+    p = num / den
+    denom = 1 + z * z / den
+    center = (p + z * z / (2 * den)) / denom
+    half = z * math.sqrt(p * (1 - p) / den + z * z / (4 * den * den)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def with_ci(obj):
+    """Return a copy of a metrics tree where every {num, den, rate} dict also carries ci95."""
+    if isinstance(obj, dict):
+        out = {k: with_ci(v) for k, v in obj.items()}
+        if {"num", "den", "rate"} <= obj.keys() and isinstance(obj["den"], int):
+            out["ci95"] = wilson_ci(obj["num"], obj["den"])
+        return out
+    if isinstance(obj, list):
+        return [with_ci(v) for v in obj]
+    return obj
+
+
 def _locate(raw: str, norm_text: str, brief: str) -> tuple[int, int] | None:
     n = normalize(raw)
     i = norm_text.find(n)
@@ -167,7 +190,8 @@ def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=Non
 def write_results(metrics: dict, errors: list[dict], out_dir: Path) -> None:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "metrics.json").write_text(json.dumps(with_ci(metrics), ensure_ascii=False, indent=2),
+                                          encoding="utf-8")
     cols = ["item_id", "category", "type", "raw", "error_type", "gold", "system", "cause"]
     with open(out_dir / "errors.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)

@@ -61,3 +61,31 @@ def test_l2_metrics_hand_computation():
 def test_l2_metrics_empty_denominators():
     m = l2_metrics([])
     assert m["problem_detection_recall"]["rate"] is None and m["false_alarm_rate"]["rate"] is None
+
+
+# --- SPEC_V6 Phase 0.1: 95% Wilson interval on every ratio in metrics.json
+
+def test_wilson_ci_known_values():
+    from citecheck.evaluate import wilson_ci
+    lo, hi = wilson_ci(14, 15)
+    assert lo == pytest.approx(0.702, abs=0.002) and hi == pytest.approx(0.988, abs=0.002)
+    lo, hi = wilson_ci(14, 14)
+    assert lo == pytest.approx(0.785, abs=0.002) and hi == 1.0
+    lo, hi = wilson_ci(0, 10)
+    assert lo == 0.0 and hi == pytest.approx(0.278, abs=0.002)
+    assert wilson_ci(0, 0) is None
+
+
+def test_with_ci_adds_interval_to_nested_ratios_only(tmp_path):
+    import json
+    from citecheck.evaluate import ratio, with_ci, write_results
+    metrics = {"n_items": 3, "l1_accuracy": ratio(14, 15), "l2": {"green_precision": ratio(0, 0)},
+               "l2_off": None, "note": ""}
+    out = with_ci(metrics)
+    assert out["l1_accuracy"]["ci95"][0] == pytest.approx(0.702, abs=0.002)
+    assert out["l2"]["green_precision"]["ci95"] is None
+    assert out["n_items"] == 3 and out["l2_off"] is None
+    assert "ci95" not in metrics["l1_accuracy"]                     # input is not modified
+    write_results(metrics, [], tmp_path)
+    saved = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    assert saved["l1_accuracy"]["ci95"] == out["l1_accuracy"]["ci95"]
