@@ -66,6 +66,8 @@ def build_report(raw_text: str, input_file: str, con: sqlite3.Connection, lex: L
     apply_quote_checks(statutes, judgments, con)
     stats = RunStats()
     originals: dict[int, str] = {}
+    from .llm import tokens_of
+    tokens_before = tokens_of(client) if client is not None else (0, 0)   # the client may be reused
     if client is not None:                     # SPEC_V6 6.3: only the text sent out is masked
         from .redact import redact_claims
         originals, stats.redacted = redact_claims([*statutes, *judgments])
@@ -85,10 +87,11 @@ def build_report(raw_text: str, input_file: str, con: sqlite3.Connection, lex: L
     stats.api_calls = api_calls_of(client) if client is not None else 0
     stats.cache_hits = getattr(client, "cache_hits", 0) if client is not None else 0
     if client is not None:
-        from .llm import tokens_of
         stats.llm_errors = getattr(client, "llm_errors", 0)
         stats.llm_error_message = getattr(client, "llm_error_message", None)
-        stats.input_tokens, stats.output_tokens = tokens_of(client)
+        t_in, t_out = tokens_of(client)
+        stats.input_tokens, stats.output_tokens = t_in - tokens_before[0], t_out - tokens_before[1]
+        stats.cost_usd = estimate_cost(stats.input_tokens, stats.output_tokens)
     stats.seconds = round(time.monotonic() - t0, 2)
     return Report(input_file=input_file, generated_at=datetime.now().astimezone().isoformat(),
                   data_coverage=data_coverage(con), normalized_text=text,
@@ -282,9 +285,26 @@ def level_of(c) -> str:
     return describe(c)[0]
 
 
+PRICE_IN_ENV, PRICE_OUT_ENV = "CITECHECK_PRICE_IN", "CITECHECK_PRICE_OUT"   # US$ per million tokens
+
+
+def estimate_cost(input_tokens: int, output_tokens: int) -> float | None:
+    """SPEC_V6 7.1: the user enters the provider's price; nothing is hard-coded."""
+    try:
+        p_in, p_out = float(os.environ[PRICE_IN_ENV]), float(os.environ[PRICE_OUT_ENV])
+    except (KeyError, ValueError):
+        return None
+    return round((input_tokens * p_in + output_tokens * p_out) / 1_000_000, 4)
+
+
 def stats_line(st: RunStats) -> str:
-    return (f"API 呼叫 {st.api_calls} 次、快取命中 {st.cache_hits} 次、新整理裁判 {st.prep_new} 份、"
+    line = (f"API 呼叫 {st.api_calls} 次、快取命中 {st.cache_hits} 次、新整理裁判 {st.prep_new} 份、"
             f"因上限略過 {st.skipped_by_cap} 筆、耗時 {st.seconds} 秒")
+    if st.input_tokens or st.output_tokens:
+        line += f"、輸入 {st.input_tokens:,} token、輸出 {st.output_tokens:,} token"
+    if st.cost_usd is not None:
+        line += f"、估計費用約 US${st.cost_usd:.4f}（依 {PRICE_IN_ENV}／{PRICE_OUT_ENV} 設定的單價）"
+    return line
 
 
 def laws_age_days(laws_update_date: str | None, today: date | None = None) -> int | None:

@@ -189,7 +189,7 @@ class OpenAIClient:
         # CITECHECK_OPENAI_BASE_URL: full chat-completions URL of an OpenAI-compatible server (e.g. a local Ollama)
         return cls(model, key, os.environ.get("CITECHECK_OPENAI_BASE_URL") or None)
 
-    def _post(self, system: str, user: str, max_tokens: int = 600) -> str:
+    def _post(self, system: str, user: str, max_tokens: int = 600, optional: dict | None = None) -> str:
         import json
         import urllib.error
         import urllib.request
@@ -197,7 +197,7 @@ class OpenAIClient:
         body = {"model": self.model, "max_completion_tokens": max_tokens,
                 "messages": [{"role": "system", "content": system},
                              {"role": "user", "content": user}]}
-        body.update(self._optional)
+        body.update(dict(self._optional) if optional is None else optional)
         req = urllib.request.Request(
             self._url, data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
@@ -221,15 +221,16 @@ class OpenAIClient:
 
         last: Exception | None = None
         for attempt in range(3):  # first try + 2 retries
+            sent = dict(self._optional)   # a snapshot: parallel calls may drop a setting meanwhile
             try:
-                return self._post(system, user, max_tokens)
+                return self._post(system, user, max_tokens, sent)
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", "replace")
-                rejected = [k for k in self._optional if k in detail]
+                rejected = [k for k in sent if k in detail]
                 if e.code == 400 and rejected:
                     for k in rejected:
-                        print(f"警告：此模型不接受 {k}，已省略該參數重試。", file=sys.stderr)
-                        del self._optional[k]
+                        if self._optional.pop(k, None) is not None:   # warn once, even with parallel calls
+                            print(f"警告：此模型不接受 {k}，已省略該參數重試。", file=sys.stderr)
                     continue
                 if e.code in (401, 403, 404):
                     raise LLMConfigError(f"OpenAI API 回應 {e.code}：{detail[:200]}") from e

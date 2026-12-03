@@ -94,7 +94,15 @@ docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck build-index
 docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck stats
 ```
 
-`stats` 會列出法規筆數、已匯入的裁判月份與涵蓋年度。資料庫存在 `data/citecheck.db`。
+`stats` 會列出法規筆數、已匯入的裁判月份與涵蓋年度。資料庫存在 `data/citecheck.db`。逐月更新與實測耗時見 [docs/DATA_UPDATE.md](docs/DATA_UPDATE.md)。
+
+**不想自己下載原始檔：用展示資料庫。** 已經有完整資料庫的人可以匯出一個較小的版本（全部法規＋指定年度的裁判）給別人：
+
+```powershell
+docker run --rm -v "${PWD}:/app" -w /app citecheck citecheck export-demo-db --years 114 --years 115 --out data/demo.db
+```
+
+114、115 年度約 7,500 份裁判、162 MB（2026-12-03）。拿到 `demo.db` 的人放進 `data/`，在每個指令後面加 `--db data/demo.db`（例如 `citecheck serve ... --db data/demo.db`、`citecheck check ... --db data/demo.db`）就能使用，不需要匯入。
 
 開啟本機網頁（只有你的電腦連得到）：
 
@@ -338,6 +346,7 @@ citecheck eval-suggest eval/my_tests.jsonl                      # 相近裁判�
 | `CITECHECK_OPENAI_BASE_URL` | 相容 OpenAI 的其他伺服器（例如本機 Ollama：`http://host.docker.internal:11434/v1/chat/completions`） |
 | `CITECHECK_TIMEOUT` | 單次請求秒數，預設 60；本機模型可調大 |
 | `CITECHECK_REASONING_EFFORT` | 推理模型的思考程度，預設 `low`；`off` 不送此參數 |
+| `CITECHECK_PRICE_IN`、`CITECHECK_PRICE_OUT` | 每百萬輸入／輸出 token 的美元單價（請依服務商官方價目填入）；有設定時報告底部顯示估計費用 |
 | `CITECHECK_DEBUG_LOG` | 設為 `1` 時，AI 回應無法解析會把回應內容寫進失敗日誌（只對命令列有效，`serve` 時無效） |
 | `CITECHECK_OFFLINE` | 設為 `1` 時只用快取、完全不連網（展示用，見 `demo/README.md`）；不需要金鑰 |
 
@@ -402,4 +411,6 @@ docker run --rm -v "${PWD}:/app" -w /app citecheck pytest -q
 
 ## 授權
 
-MIT，見 [LICENSE](LICENSE)。
+程式碼：MIT，見 [LICENSE](LICENSE)。
+
+資料：法規來自法務部全國法規資料庫、裁判來自司法院資料開放平臺，依[政府資料開放授權條款－第 1 版](https://data.gov.tw/license)利用；報告頁尾都註明資料來源。散布展示資料庫（`demo.db`）時，請一併保留這段來源與授權說明。

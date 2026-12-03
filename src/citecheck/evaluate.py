@@ -114,6 +114,18 @@ def statute_l2_metrics(pairs: list[tuple[str, str | None]]) -> dict:
             "confusion_matrix": cm}
 
 
+def per_check(client):
+    """A fresh call counter for each test item, as each brief checked on the web page or with `check` gets.
+
+    The API-call cap (MAX_API_CALLS_PER_CHECK) is per check. With one shared counter, an evaluation on an
+    empty cache reached the cap part-way through and the last items (the statute ones) were never run
+    (found 2026-12-04 with the local model). The cache folder and the API client are shared."""
+    from .llm import CachingClient
+    if isinstance(client, CachingClient):
+        return CachingClient(client.inner, client.model, client.dir)
+    return client
+
+
 def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=None):
     covered = covered_years(imported_months(con))
     n_gold = n_matched = l1_ok = l1_total = skipped = 0
@@ -131,7 +143,7 @@ def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=Non
 
     for row in rows:
         brief = row["brief_text"]
-        report = build_report(brief, row["id"], con, lex, client)
+        report = build_report(brief, row["id"], con, lex, per_check(client))
         for g in row["citations"]:
             n_gold += 1
             span = _locate(g["raw"], report.normalized_text, brief)

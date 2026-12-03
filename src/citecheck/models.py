@@ -114,6 +114,7 @@ class RunStats(BaseModel):  # F3
     input_tokens: int = 0                    # SPEC_V6 Phase 7.1: tokens actually sent (cache hits = 0)
     output_tokens: int = 0
     redacted: int = 0                        # SPEC_V6 Phase 6.3: places masked before sending to the AI
+    cost_usd: float | None = None            # SPEC_V6 7.1: only when CITECHECK_PRICE_IN/OUT are set
 
 
 class StatuteCitation(BaseModel):

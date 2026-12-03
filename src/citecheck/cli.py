@@ -21,6 +21,22 @@ def ingest_judgments_cmd(path: Path):
     typer.echo("請接著執行 citecheck build-index")
 
 
+@app.command("export-demo-db")
+def export_demo_db_cmd(
+    years: list[int] = typer.Option(..., "--years", help="要保留的案號年度（民國），可重複，例如 --years 114 --years 115"),
+    out: Path = typer.Option(Path("data/demo.db"), "--out", help="輸出檔"),
+    db: Path = typer.Option(DEFAULT_DB, "--db", help="來源資料庫"),
+):
+    """SPEC_V6 7.3: all laws + only the judgments of the given case years."""
+    from .demo_db import export_demo_db
+    from .verify import covered_years
+
+    r = export_demo_db(db, out, years)
+    typer.echo(f"已輸出 {out}：裁判 {r['judgments']} 份、全文索引 {r['fts_passages']} 段、"
+               f"{r['bytes'] / 1024 / 1024:.0f} MB；完整涵蓋的案號年度："
+               f"{'、'.join(str(y) for y in sorted(covered_years(r['months']))) or '無'}")
+
+
 @app.command("build-index")
 def build_index_cmd(rebuild: bool = typer.Option(False, "--rebuild", help="清空 segments／passages 重做"),
                     db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑")):
