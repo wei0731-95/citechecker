@@ -32,7 +32,8 @@ try:
     ok = True
     for name, kind in (("A_AI寫的書狀", "txt"), ("B_原審見解", "txt"), ("C_正常書狀", "docx")):
         if kind == "txt":
-            html = post(text=open(f"demo/{name}.txt", encoding="utf-8").read())
+            # a browser sends the textarea with CRLF line breaks
+            html = post(text=open(f"demo/{name}.txt", encoding="utf-8").read().replace("\n", "\r\n"))
         else:
             html = post(filename=f"{name}.docx", data=open(f"demo/{name}.docx", "rb").read())
         calls = re.search(r"API 呼叫 (\d+) 次、快取命中 (\d+) 次", html)

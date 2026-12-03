@@ -826,3 +826,46 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 
 ### 4. pytest
 539 項通過（509 → 539）。新增 `tests/test_v6_phase6.py` 30 項。
+
+## SPEC_V6 Phase 7（未來可行性的證據；2026-12-03）
+
+### 1. 完成了什麼
+- 7.1 成本與耗時：`RunStats.cost_usd`；`CITECHECK_PRICE_IN`／`CITECHECK_PRICE_OUT`（每百萬 token 美元，使用者自填，程式不寫死價格）有設定時，報告底部顯示估計費用。`eval/cost_measure.py` 量測 samples 01–07 與 30 段 AI 書狀的首次／快取後耗時、API 呼叫與 token，結果在 `eval/RESULTS.md` §10。
+- 7.2 `docs/DATA_UPDATE.md`（Phase 1 時已寫，含每月實測耗時）。
+- 7.3 `citecheck export-demo-db --years 114 --years 115 --out data/demo.db`（`demo_db.py`）：全部法規＋指定年度裁判，重建全文索引與資料涵蓋資訊。實測 7,534 份裁判、162 MB、160 秒；用 `--db data/demo.db` 單獨查核 sample 06 正常（涵蓋年度 114、115）。README 加「用展示資料庫」與政府資料開放授權條款。
+- 7.4 只回報（RESULTS §10.1）：本院段落全部送入的平均成本與目前前 5 段相近，最多約 2 倍；不改 `TOP_K`。
+- 本地模型（qwen2.5:14b）跑 v2：綠色精確率 13/15（86.7%），未達 0.90；法條不符偵測 6/8；94 題 1,312 秒。見 RESULTS §10.2。第一次跑發現評測共用呼叫上限的錯誤（法條題全沒跑），修正後重跑。
+
+### 2. 量測時發現並修正的問題
+1. **平行呼叫的競爭狀況**：模型拒絕 `temperature` 時，兩個同時進行的呼叫都會嘗試刪除這個設定，第二個因 KeyError 中止整份查核（sample 07 實際發生）。改為每次呼叫先複製設定、只刪一次、只警告一次（`llm.py`）。新增測試。
+2. **token 累計**：同一個 API 用戶端連續查核多份書狀時，報告上的 token 是累計值。網頁與命令列每次都新建用戶端，所以使用者看到的數字原本就正確；`build_report` 改為只算自己這份。`eval/results_cost/cost.json` 依序相減換算，換算方式記在檔案的 `note`。
+3. `samples/temp.txt`（11/24 的未追蹤檔，不是我建立的，沒有動它）會被 `samples/*.txt` 撿到；`cost_measure.py` 改成只取編號開頭的 samples。
+
+### 3. 被調整預期值的既有測試
+無。
+
+### 4. pytest
+見 Phase 8。
+
+## SPEC_V6 Phase 8（簡報與展示；2026-12-03）
+
+### 1. 完成了什麼
+- 8.2 展示書狀 `demo/A_AI寫的書狀.txt`、`B_原審見解.txt`、`C_正常書狀.txt`（＋`.docx`）。來源與每一處改寫寫在 `demo/README.md`：
+  - A 取自 gpt-4o 的「承攬報酬給付」原文。它的捏造字號是 100 年度，改成 114 年度；2026-12-03 在裁判書系統查詢 114 年度台上字第 2870 號為 0 筆，同時確認 114 台上 552、115 台上 114、115 台上 1090 各 1 筆。
+  - B 用 v2 的 A01、C04。
+  - C 用真實判決中最高法院自己的論述。
+- prewarm 兩次（17 → 0 次 API 呼叫）。新增 `demo/rehearse.py`：在 `--network none` 的容器內啟動網頁，A、B 貼上、C 上傳 Word（勾選內容比對），三份都是 0 次 API 呼叫、沒有快取未命中，Word 註解版 6 個註解、粗體保留。
+- 8.1、8.3 `docs/pitch/決賽_簡報要點與QA.md`：簡報結構與 8 題 Q&A，數字只引用 RESULTS.md 並註明節次。`docs/pitch/` 依 `.gitignore` 不進 git，只在這台電腦上。
+
+### 2. 做展示時發現並修正的問題
+- **《民法》第490條認不出來**：gpt-4o 的 10 段中有 6 段用這種寫法（共 9 筆）。`normalize.py` 在《》〈〉緊接「第N條」時去掉括號；位置對照保留，報告與 Word 註解仍標在原文的「《民法》第490條」。《書名》第三回、《民法》之規定等不受影響。新增 `tests/test_v6_phase8.py`。
+
+### 3. 要請使用者決定或注意的事
+1. **國內 AI 捏造引用的案例**：沒有找到可查證的出處，簡報要點只放了 Mata v. Avianca（附案號），放進簡報前請自己打開出處確認。
+2. **展示快取不在 git 裡**（`data/llm_cache/` 被忽略）。換電腦展示要重新 prewarm，或把 `data/llm_cache/` 一起帶走。
+3. 展示時要勾選「同時比對內容是否相符」（預設不勾），已寫進 `demo/README.md`。
+4. 備援影片（12/24 前）要由團隊錄製。
+5. A 的 114 台上 552 被 AI 判為「相反」：書狀說「驗收後」才能請求，判決說「工作完成後」。這是模型的實際輸出，沒有調整；講解時以「引號內文字不在判決中」為重點較穩。
+
+### 4. pytest（Phase 7＋8）
+553 項通過（539 → 553）。新增 `tests/test_v6_phase7.py` 7 項、`tests/test_v6_phase8.py` 7 項；`tests/test_v6_phase6.py` 與既有測試未改。
