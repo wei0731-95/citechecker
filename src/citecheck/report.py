@@ -73,6 +73,11 @@ def build_report(raw_text: str, input_file: str, con: sqlite3.Connection, lex: L
     apply_statute_l2(statutes, client, stats)
     stats.api_calls = api_calls_of(client) if client is not None else 0
     stats.cache_hits = getattr(client, "cache_hits", 0) if client is not None else 0
+    if client is not None:
+        from .llm import tokens_of
+        stats.llm_errors = getattr(client, "llm_errors", 0)
+        stats.llm_error_message = getattr(client, "llm_error_message", None)
+        stats.input_tokens, stats.output_tokens = tokens_of(client)
     stats.seconds = round(time.monotonic() - t0, 2)
     return Report(input_file=input_file, generated_at=datetime.now().astimezone().isoformat(),
                   data_coverage=data_coverage(con), normalized_text=text,
@@ -167,6 +172,7 @@ ZH = {
     "SIMILAR_NOTE": "以下裁判中，有段落與這句話的意思相近。本工具沒有判斷它們是否適用於您的案件，"
                     "也不保證是最新或唯一的見解。請點連結閱讀原文後自行決定。",
     "CAP_NOTE": "這份書狀的引用太多，有 {n} 筆沒有比對內容。",
+    "LLM_ERROR_NOTE": "內容比對時有 {n} 次 AI 服務呼叫沒有完成（{why}），相關的引用標為「不確定」或沒有比對內容。字號與條號的查核結果不受影響。",
 }
 
 _STATUTE_LEVEL = {
@@ -286,6 +292,8 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         r=report, cov=cov, rows=rows, pieces=pieces, counts=counts, labels=LEVEL_LABEL, colors=LEVEL_COLOR,
         header=HEADER_STATEMENT, disclaimer=DISCLAIMER, sources=SOURCES_LINE, zh=ZH,
         cap_note=ZH["CAP_NOTE"].format(n=report.stats.skipped_by_cap) if report.stats.skipped_by_cap > 0 else None,
+        llm_error_note=(ZH["LLM_ERROR_NOTE"].format(n=report.stats.llm_errors, why=report.stats.llm_error_message or "原因不明")
+                        if report.stats.llm_errors > 0 else None),
         months_note=month_range_note(cov.months_imported),
         years_note="、".join(str(y) for y in cov.covered_years) or "無",
         judgment_link_text=JUDGMENT_LINK_TEXT,

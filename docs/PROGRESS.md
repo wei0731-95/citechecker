@@ -678,3 +678,24 @@ V1–V4 沒有新數字。這個環境沒有設定 `CITECHECK_PROVIDER`、`CITEC
 ### 6. 沒做或沒驗證的事
 - 轉述句標得對不對沒有量測（V3 只回報數量）。
 - 複核者也是 AI，沒有人工抽查複核結果。
+
+## SPEC_V6 Phase 2（現場展示不翻車；2026-12-03）
+
+### 1. 完成了什麼
+- 2.1 降級不中斷：`llm.LLMCallError`（OpenAI 重試後仍失敗、Anthropic 的 `APIError`；Anthropic 的 401/403/404 改丟 `LLMConfigError`）。`judge.run_limited` 中單一工作丟 `LLMCallError` → 該筆結果為 None（既有流程：比對 → 不確定；轉述句整理 → 視為失敗、不給綠色）；丟 `LLMConfigError` → 停止送出，並在 client 上設 `llm_disabled`，同一次查核後面的階段也不再呼叫。錯誤以 `llm.note_error` 記在 client 上（只記例外類別與 HTTP 狀態碼，不記回應內容）。`RunStats.llm_errors`、`llm_error_message`；報告頂端顯示「內容比對時有 N 次 AI 服務呼叫沒有完成（…）…字號與條號的查核結果不受影響。」`/check` 其他任何例外 → 回表單頁與「查核時發生錯誤，請稍後再試。」，伺服器只印例外類別。
+- 2.2 展示模式：`CITECHECK_OFFLINE=1` 時 `client_from_env` 回傳 `OfflineClient`（不需金鑰，仍需 `CITECHECK_MODEL`）；`CachingClient` 未命中時丟 `LLMCallError("offline cache miss")`，不算 API 呼叫。`citecheck prewarm FILE...`。`demo/README.md`。
+- 2.3 表單送出後按鈕顯示經過秒數（仍是原本那一段內嵌 JavaScript）。
+- 順帶（Phase 7.1 的一部分）：OpenAI／Anthropic client 記錄 token 用量，`RunStats.input_tokens`、`output_tokens`。
+- 驗收：`samples/01`–`05` prewarm（第一次 8 次 API 呼叫，第二次 0 次），再以 `docker run --network none -e CITECHECK_OFFLINE=1` 查核，五份每筆結果與連網時相同。
+
+### 2. 我做的解讀
+1. `CachingClient` 的 `cache_dir` 預設值改為執行時才讀 `DEFAULT_CACHE_DIR`（測試要能改到暫存資料夾，原本的寫法在定義時就固定了）。
+2. 錯誤次數記的是「呼叫次數」，不是「引用筆數」；報告文字因此寫「N 次 AI 服務呼叫」。
+3. `samples/temp.txt` 是使用者自己的檔案，驗收時排除，沒有送出。
+4. 三份決賽展示書狀留到 Phase 8 做；屆時用同樣方式驗收並截圖。
+
+### 3. 被調整預期值的既有測試
+無。
+
+### 4. pytest
+470 項通過（460 → 470）。新增 `tests/test_v6_phase2.py` 10 項。

@@ -101,6 +101,10 @@ class RunStats(BaseModel):  # F3
     prep_new: int = 0
     skipped_by_cap: int = 0
     seconds: float = 0.0
+    llm_errors: int = 0                      # SPEC_V6 Phase 2.1: calls that failed and were degraded
+    llm_error_message: str | None = None     # first error: exception class / HTTP status only
+    input_tokens: int = 0                    # SPEC_V6 Phase 7.1: tokens actually sent (cache hits = 0)
+    output_tokens: int = 0
 
 
 class StatuteCitation(BaseModel):

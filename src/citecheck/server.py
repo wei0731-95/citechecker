@@ -27,6 +27,7 @@ MAX_CHARS = 50_000
 MAX_BODY = 600_000
 MSG_TOO_LONG = "文字超過 50,000 字，請分段查核。"
 MSG_EMPTY = "請貼上書狀文字。"
+MSG_CHECK_FAILED = "查核時發生錯誤，請稍後再試。"
 L2_LABEL = "同時比對內容是否相符（會把含有引用的句子傳送到外部 AI 服務，請先自行刪除姓名、身分證字號、地址等個人資料）"
 BUTTON_BUSY = "查核中，內容比對可能需要一到兩分鐘，請不要關閉頁面"
 ENV_HELP = ("需要設定的環境變數：CITECHECK_MODEL，以及 ANTHROPIC_API_KEY（CITECHECK_PROVIDER 未設定或為 anthropic）"
@@ -192,6 +193,9 @@ class Handler(BaseHTTPRequestHandler):
                 tuple(jids))} if jids else set()
         except IndexNotReady as e:
             return self._send(200, render_form(text, str(e), want_l2))
+        except Exception as e:                                   # SPEC_V6 Phase 2.1: never a blank page
+            print(f"{time.strftime('%H:%M:%S')} /check failed: {type(e).__name__}", file=sys.stderr, flush=True)
+            return self._send(200, render_form(text, MSG_CHECK_FAILED, want_l2))
         finally:
             con.close()
         self._send(200, render_html(report, back_link=True, judgment_link_jids=link_jids).encode("utf-8"))

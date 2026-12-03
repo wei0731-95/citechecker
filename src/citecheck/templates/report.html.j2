@@ -64,6 +64,7 @@ footer.site-foot p{max-width:70em}
 <div class="pagehead"><div><p class="eyebrow">查核報告</p><h1>引用查核報告</h1><p class="meta">檔案：{{ r.input_file }}　產生時間：{{ r.generated_at }}</p></div>{% if back_link %}<a class="back" href="/">{{ back_link }}</a>{% endif %}</div>
 <p class="disclaim">{{ header }}</p>
 {% if cap_note %}<p class="notice">{{ cap_note }}</p>{% endif %}
+{% if llm_error_note %}<p class="notice">{{ llm_error_note }}</p>{% endif %}
 
 <h2><span class="no">壹</span>摘要</h2>
 <table class="tiles" aria-label="四個等級各有幾筆">

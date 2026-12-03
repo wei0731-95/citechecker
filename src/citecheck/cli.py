@@ -158,6 +158,43 @@ def check(
     typer.echo(f"已輸出：{path}、{html_path}")
 
 
+@app.command("prewarm")
+def prewarm_cmd(briefs: list[Path], db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑")):
+    """展示前先跑一次含內容比對的查核，把 AI 回應存進快取（SPEC_V6 Phase 2.2）。
+
+    之後用 CITECHECK_OFFLINE=1 啟動，就能不連網重現同樣的結果。第二次執行應該是 0 次 API 呼叫。
+    """
+    from .extract import build_lexicon
+    from .index import IndexNotReady
+    from .llm import CachingClient, LLMConfigError, client_from_env
+    from .report import build_report, read_brief
+
+    try:
+        base = client_from_env()
+    except LLMConfigError as e:
+        typer.echo(f"{e}。prewarm 需要 API。", err=True)
+        raise typer.Exit(2)
+    con = connect(db)
+    lex = build_lexicon(con, Path("data/law_aliases.json"), Path("data/case_words_tps_civil.json"))
+    total_calls = total_errors = 0
+    for brief in briefs:
+        client = CachingClient(base, base.model)
+        try:
+            report = build_report(read_brief(brief), str(brief), con, lex, client)
+        except IndexNotReady as e:
+            typer.echo(str(e), err=True)
+            raise typer.Exit(2)
+        st = report.stats
+        total_calls += st.api_calls
+        total_errors += st.llm_errors
+        typer.echo(f"{brief}：API 呼叫 {st.api_calls} 次、快取命中 {st.cache_hits} 次、"
+                   f"失敗 {st.llm_errors} 次、耗時 {st.seconds} 秒")
+    typer.echo(f"合計 API 呼叫 {total_calls} 次、失敗 {total_errors} 次。"
+               + ("快取已完整，可以離線展示。" if total_calls == 0 and total_errors == 0 else "再執行一次，確認變成 0 次。"))
+    if total_errors:
+        raise typer.Exit(1)
+
+
 @app.command("eval")
 def eval_cmd(
     testset: Path,

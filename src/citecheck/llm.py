@@ -13,6 +13,59 @@ class LLMConfigError(RuntimeError):
     pass
 
 
+class LLMCallError(RuntimeError):
+    """One call failed after retries (network, timeout, rate limit, server error) or, in offline mode,
+    the answer is not in the cache. The caller degrades that one item instead of failing the check."""
+
+
+OFFLINE_ENV = "CITECHECK_OFFLINE"
+
+
+def offline() -> bool:
+    return os.environ.get(OFFLINE_ENV, "").strip() == "1"
+
+
+class OfflineClient:
+    """Demo mode (SPEC_V6 Phase 2.2): never reaches the network. Wrapped by CachingClient, so cached
+    answers are served and every miss raises LLMCallError."""
+
+    def __init__(self, model: str):
+        self.model = model
+
+    def complete(self, system: str, user: str, max_tokens: int = 600) -> str:
+        raise LLMCallError("offline cache miss")
+
+
+_ERR_LOCK = threading.Lock()
+
+
+def _record_usage(client, usage, in_key: str, out_key: str) -> None:
+    """Add one response's token usage to client.input_tokens / output_tokens (SPEC_V6 Phase 7.1)."""
+    if usage is None:
+        return
+    get = usage.get if isinstance(usage, dict) else (lambda k, d=None: getattr(usage, k, d))
+    with _ERR_LOCK:
+        client.input_tokens = getattr(client, "input_tokens", 0) + int(get(in_key, 0) or 0)
+        client.output_tokens = getattr(client, "output_tokens", 0) + int(get(out_key, 0) or 0)
+
+
+def tokens_of(client) -> tuple[int, int]:
+    """(input, output) tokens actually sent to an API; cache hits count 0."""
+    inner = getattr(client, "inner", client)
+    return getattr(inner, "input_tokens", 0), getattr(inner, "output_tokens", 0)
+
+
+def note_error(client, exc: Exception) -> None:
+    """Count a degraded call on the client (thread-safe). Only the exception class and an HTTP status
+    are kept, never a response body (it could echo the brief)."""
+    with _ERR_LOCK:
+        client.llm_errors = getattr(client, "llm_errors", 0) + 1
+        if not getattr(client, "llm_error_message", None):
+            status = getattr(exc, "status", None) or getattr(exc, "status_code", None)
+            msg = "離線模式：快取中沒有這筆回應" if "offline" in str(exc) else type(exc).__name__
+            client.llm_error_message = f"{msg}（HTTP {status}）" if status else msg
+
+
 class LLMClient(Protocol):
     def complete(self, system: str, user: str, max_tokens: int = 600) -> str: ...
 
@@ -35,9 +88,18 @@ class AnthropicClient:
         return cls(model, key)
 
     def complete(self, system: str, user: str, max_tokens: int = 600) -> str:
-        msg = self._client.messages.create(
-            model=self.model, max_tokens=max_tokens, temperature=0, system=system,
-            messages=[{"role": "user", "content": user}])
+        import anthropic
+        try:
+            msg = self._client.messages.create(
+                model=self.model, max_tokens=max_tokens, temperature=0, system=system,
+                messages=[{"role": "user", "content": user}])
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError) as e:
+            raise LLMConfigError(f"Anthropic API 回應 {getattr(e, 'status_code', '')}") from e
+        except anthropic.APIError as e:
+            err = LLMCallError(f"Anthropic API 呼叫失敗：{type(e).__name__}")
+            err.status = getattr(e, "status_code", None)
+            raise err from e
+        _record_usage(self, getattr(msg, "usage", None), "input_tokens", "output_tokens")
         return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
 
 
@@ -67,8 +129,9 @@ class CachingClient:
     max_tokens is not part of the key. api_calls / cache_hits are thread-safe counters.
     """
 
-    def __init__(self, inner: LLMClient, model: str, cache_dir: Path = DEFAULT_CACHE_DIR):
-        self.inner, self.model, self.dir = inner, model, Path(cache_dir)
+    def __init__(self, inner: LLMClient, model: str, cache_dir: Path | None = None):
+        self.inner, self.model = inner, model
+        self.dir = Path(cache_dir) if cache_dir is not None else DEFAULT_CACHE_DIR
         self.api_calls = 0
         self.cache_hits = 0
         self._lock = threading.Lock()
@@ -83,6 +146,8 @@ class CachingClient:
             with self._lock:
                 self.cache_hits += 1
             return p.read_text(encoding="utf-8")
+        if isinstance(self.inner, OfflineClient):            # demo mode: a miss is not an API call
+            raise LLMCallError("offline cache miss")
         with self._lock:
             self.api_calls += 1
         out = self.inner.complete(system, user, max_tokens=max_tokens)
@@ -138,6 +203,7 @@ class OpenAIClient:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
         with urllib.request.urlopen(req, timeout=int(os.environ.get("CITECHECK_TIMEOUT", "60"))) as resp:
             data = json.loads(resp.read().decode("utf-8"))
+        _record_usage(self, data.get("usage"), "prompt_tokens", "completion_tokens")
         choice = data["choices"][0]
         content = choice["message"].get("content") or ""
         if not content:
@@ -173,11 +239,19 @@ class OpenAIClient:
             except (urllib.error.URLError, TimeoutError) as e:
                 last = e
             time.sleep(2 ** attempt)
-        raise RuntimeError(f"OpenAI API 呼叫失敗：{last}")
+        err = LLMCallError(f"OpenAI API 呼叫失敗：{type(last).__name__}")
+        err.status = getattr(last, "code", None)
+        raise err
 
 
 def client_from_env():
-    """CITECHECK_PROVIDER = anthropic (default) | openai."""
+    """CITECHECK_PROVIDER = anthropic (default) | openai. With CITECHECK_OFFLINE=1 no key is needed and
+    nothing is sent anywhere: only CITECHECK_MODEL (part of the cache key) must be set."""
+    if offline():
+        model = os.environ.get("CITECHECK_MODEL")
+        if not model:
+            raise LLMConfigError("未設定環境變數：CITECHECK_MODEL（離線模式也需要，因為它是快取的一部分）")
+        return OfflineClient(model)
     provider = os.environ.get("CITECHECK_PROVIDER", "anthropic").strip().lower()
     if provider == "openai":
         return OpenAIClient.from_env()

@@ -331,6 +331,7 @@ citecheck eval-suggest eval/my_tests.jsonl                      # 相近裁判�
 | `CITECHECK_OPENAI_BASE_URL` | 相容 OpenAI 的其他伺服器（例如本機 Ollama：`http://host.docker.internal:11434/v1/chat/completions`） |
 | `CITECHECK_TIMEOUT` | 單次請求秒數，預設 60；本機模型可調大 |
 | `CITECHECK_REASONING_EFFORT` | 推理模型的思考程度，預設 `low`；`off` 不送此參數 |
+| `CITECHECK_OFFLINE` | 設為 `1` 時只用快取、完全不連網（展示用，見 `demo/README.md`）；不需要金鑰 |
 
 要接上其他 LLM 服務，只要實作一個方法 `complete(system, user, max_tokens) -> str`（見 `src/citecheck/llm.py` 的 `LLMClient`），再在 `client_from_env()` 加一個供應商名稱即可；快取、重試、呼叫上限都在這個介面之外處理，不用重寫。
 

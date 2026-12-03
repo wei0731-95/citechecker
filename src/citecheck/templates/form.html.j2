@@ -83,8 +83,12 @@ textarea::placeholder{color:var(--muted)}
 <script>
 document.getElementById("f").addEventListener("submit", function () {
   var b = document.getElementById("go");
+  var t0 = Date.now();
   b.disabled = true;
   b.textContent = "{{ busy }}";
+  setInterval(function () {
+    b.textContent = "{{ busy }}（已經過 " + Math.round((Date.now() - t0) / 1000) + " 秒）";
+  }, 1000);
 });
 </script>
 </body>

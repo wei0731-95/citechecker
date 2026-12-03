@@ -156,23 +156,44 @@ def run_limited(items: list, fn, client, max_workers: int = MAX_PARALLEL_CALLS,
     Before each submission the client's real API-call count is checked against `cap`; once it is
     reached nothing further is submitted. Returns (results aligned with items, indexes never run).
     Worker threads must only do LLM calls (SPEC_V2 F3): all database work stays with the caller.
+
+    SPEC_V6 Phase 2.1: an LLMCallError in one item makes that item's result None (the caller already
+    treats None as "could not judge"); an LLMConfigError (bad key, unknown model) stops new submissions
+    and the rest are returned as never run. Both are counted on the client (llm.note_error).
     """
     from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+
+    from .llm import LLMCallError, LLMConfigError, note_error
 
     cap = MAX_API_CALLS_PER_CHECK if cap is None else cap
     results: list = [None] * len(items)
     pos = 0
     inflight: dict = {}
+    stop = bool(getattr(client, "llm_disabled", False))   # an earlier stage hit a config error
+
+    def guarded(item):
+        try:
+            return fn(item), None
+        except (LLMCallError, LLMConfigError) as e:
+            return None, e
+
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         while pos < len(items) or inflight:
-            while pos < len(items) and len(inflight) < max_workers and api_calls_of(client) + len(inflight) < cap:
-                inflight[ex.submit(fn, items[pos])] = pos
+            while (not stop and pos < len(items) and len(inflight) < max_workers
+                   and api_calls_of(client) + len(inflight) < cap):
+                inflight[ex.submit(guarded, items[pos])] = pos
                 pos += 1
             if not inflight:
                 break
             done, _ = wait(list(inflight), return_when=FIRST_COMPLETED)
             for f in done:
-                results[inflight.pop(f)] = f.result()
+                value, err = f.result()
+                results[inflight.pop(f)] = value
+                if err is not None:
+                    note_error(client, err)
+                    if isinstance(err, LLMConfigError):
+                        stop = True
+                        client.llm_disabled = True       # later stages of this check send nothing
     return results, list(range(pos, len(items)))
 
 
