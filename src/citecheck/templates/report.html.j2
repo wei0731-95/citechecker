@@ -51,6 +51,7 @@ a.hl.orange{background:var(--notice-bg);border-bottom-color:var(--notice)} a.hl.
 .links{display:flex;flex-wrap:wrap;gap:4px 20px;margin:6px 0}
 .sim{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
 .k{color:var(--muted)}
+blockquote del{color:var(--check);text-decoration:line-through} blockquote ins{color:var(--ok);text-decoration:underline;text-decoration-thickness:2px}
 ul.unrec li{margin:4px 0}
 footer.site-foot p{max-width:70em}
 :target{scroll-margin-top:16px}
@@ -90,6 +91,9 @@ footer.site-foot p{max-width:70em}
 <p class="ex">{{ c.explanation }}{% for note in c.notes %}<br>{{ note }}{% endfor %}</p>
 {% if c.kind == "STATUTE" %}
 {% if c.law_name %}<div class="row"><span class="k">法規／條號：</span>{{ c.law_name }}{% if c.article %} 第 {{ c.article }} 條{% endif %}{% if c.paragraph %} 第 {{ c.paragraph }} 項{% endif %}{% if c.subparagraph %} 第 {{ c.subparagraph }} 款{% endif %}</div>{% endif %}
+{% if c.quoted_text %}<div class="k">{{ zh.QUOTE.TITLE }}：</div><blockquote>{% if c.quote_diff %}{% for kind, t in c.quote_diff %}{% if kind == "del" %}<del>{{ t }}</del>{% elif kind == "ins" %}<ins>{{ t }}</ins>{% else %}{{ t }}{% endif %}{% endfor %}{% else %}{{ c.quoted_text }}{% endif %}</blockquote>
+{% if c.quote_diff %}<p class="k">{{ zh.QUOTE.DIFF_LEGEND }}</p>{% elif c.quote_nearest and c.quote_status == "NOT_FOUND" %}<div class="k">{{ zh.QUOTE.NEAREST }}：</div><blockquote>{{ c.quote_nearest }}</blockquote>{% endif %}
+{% endif %}
 {% if c.article_text %}<div class="k">現行條文：</div><blockquote>{{ c.article_text }}</blockquote>{% endif %}
 {% if c.article_url or c.law_url %}<div class="links">{% if c.article_url %}<a href="{{ c.article_url }}" target="_blank" rel="noopener">{{ article_link }}</a>{% endif %}{% if c.law_url %}<a href="{{ c.law_url }}" target="_blank" rel="noopener">{{ law_link }}</a>{% endif %}</div>{% endif %}
 {% elif c.kind == "JUDGMENT" %}
@@ -99,6 +103,9 @@ footer.site-foot p{max-width:70em}
 {% if c.judgment_link %}<div class="links"><a href="/judgment?q={{ c.jid | urlencode }}" target="_blank" rel="noopener">{{ judgment_link_text }}</a></div>{% endif %}
 {% if c.main_text %}<div class="k">這件裁判的主文：</div><blockquote>{{ c.main_text }}</blockquote>{% endif %}
 {% if c.claim_sentence %}<div class="k">書狀主張句：</div><blockquote>{{ c.claim_sentence }}</blockquote>{% endif %}
+{% if c.quoted_text %}<div class="k">{{ zh.QUOTE.TITLE }}：</div><blockquote>{% if c.quote_diff %}{% for kind, t in c.quote_diff %}{% if kind == "del" %}<del>{{ t }}</del>{% elif kind == "ins" %}<ins>{{ t }}</ins>{% else %}{{ t }}{% endif %}{% endfor %}{% else %}{{ c.quoted_text }}{% endif %}</blockquote>
+{% if c.quote_diff %}<p class="k">{{ zh.QUOTE.DIFF_LEGEND }}</p>{% elif c.quote_nearest and c.quote_status == "NOT_FOUND" %}<div class="k">{{ zh.QUOTE.NEAREST }}：</div><blockquote>{{ c.quote_nearest }}</blockquote>{% endif %}
+{% endif %}
 {% if c.evidence %}<div class="k">判決中最相關的段落（角色：{{ c.evidence_role }}；與書狀說法的關係：{{ c.evidence_relation }}）：</div><blockquote>{{ c.evidence.passage }}</blockquote>{% endif %}
 {% endif %}
 {% if c.similar %}

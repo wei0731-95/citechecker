@@ -8,7 +8,9 @@ from pathlib import Path
 
 from .db import SCHEMA_VERSION
 from .extract import Lexicon, extract_full
-from .models import DataCoverage, JudgmentCitation, JudgmentStatus, L2Label, OtherAuthority, Report, RunStats, Span
+from .models import (DataCoverage, JudgmentCitation, JudgmentStatus, L2Label, OtherAuthority, QuoteStatus, Report,
+                     RunStats, Span)
+from .quote_check import apply_quote_checks, diff_pieces
 from .normalize import normalize_with_map
 from .judge import api_calls_of
 from .prep import PREP_PROMPT_VERSION
@@ -61,6 +63,7 @@ def build_report(raw_text: str, input_file: str, con: sqlite3.Connection, lex: L
         c.original_span = orig(c.span)
     statutes = [verify_statute(s, con) for s in statutes]
     judgments = [verify_judgment(j, con, lex) for j in judgments]
+    apply_quote_checks(statutes, judgments, con)
     stats = RunStats()
     if client is None:
         for j in judgments:
@@ -172,6 +175,19 @@ ZH = {
     "SIMILAR_NOTE": "以下裁判中，有段落與這句話的意思相近。本工具沒有判斷它們是否適用於您的案件，"
                     "也不保證是最新或唯一的見解。請點連結閱讀原文後自行決定。",
     "CAP_NOTE": "這份書狀的引用太多，有 {n} 筆沒有比對內容。",
+    # SPEC_V6 Phase 3: text inside the brief's quotation marks. {src} = 判決 / 條文
+    "QUOTE": {
+        "EXACT": "書狀引號內的文字，在{src}原文中找得到完全相同的句子。",
+        "ELLIPSIS": "書狀引號內的文字（含刪節號），每一段都依序出現在{src}原文中。",
+        "CLOSE": "引號內的文字在{src}原文中找不到完全相同的句子，但有一段非常接近（相似度 {pct}%）。"
+                 "下方標出不同的字，請核對。",
+        "NOT_FOUND": "引號內的文字在{src}原文中找不到完全相同的句子，也沒有很接近的段落。"
+                     "下方附上原文中最相近的一段，請核對。",
+        "STATUTE_OLD": "本工具只有現行條文；如果引用的是修正前的條文，請自行確認。",
+        "TITLE": "書狀引號內的文字",
+        "NEAREST": "原文中最相近的一段",
+        "DIFF_LEGEND": "刪除線：書狀有、原文沒有；底線：原文有、書狀沒有。",
+    },
     "LLM_ERROR_NOTE": "內容比對時有 {n} 次 AI 服務呼叫沒有完成（{why}），相關的引用標為「不確定」或沒有比對內容。字號與條號的查核結果不受影響。",
 }
 
@@ -206,9 +222,28 @@ def describe(c) -> tuple[str, str, list[str]]:
         return "unknown", ZH["OTHER"], []
     key = _key(c)
     if c.type == "STATUTE":
-        return _STATUTE_LEVEL[key], ZH["STATUTE"][key], []
-    notes = [ZH["NOTES"][n] for n in ("court_inferred", "procedural_dismissal", "latest_year_note") if getattr(c, n)]
-    return _JUDGMENT_LEVEL[key], ZH["JUDGMENT"][key], notes
+        level, text, notes = _STATUTE_LEVEL[key], ZH["STATUTE"][key], []
+    else:
+        notes = [ZH["NOTES"][n] for n in ("court_inferred", "procedural_dismissal", "latest_year_note")
+                 if getattr(c, n)]
+        level, text = _JUDGMENT_LEVEL[key], ZH["JUDGMENT"][key]
+    note = quote_note(c)
+    if note:
+        notes.append(note)
+        if c.quote_status in (QuoteStatus.NOT_FOUND, QuoteStatus.CLOSE) and level in ("ok", "unknown"):
+            level = "notice"          # SPEC_V6 3.2: at least 請留意 (CLOSE too: one changed 不 flips the meaning)
+    return level, text, notes
+
+
+def quote_note(c) -> str | None:
+    qs = getattr(c, "quote_status", QuoteStatus.NOT_RUN)
+    if qs == QuoteStatus.NOT_RUN:
+        return None
+    src = "條文" if c.type == "STATUTE" else "判決"
+    note = ZH["QUOTE"][qs.value].format(src=src, pct=round((c.quote_similarity or 0) * 100))
+    if c.type == "STATUTE" and qs in (QuoteStatus.CLOSE, QuoteStatus.NOT_FOUND):
+        note += ZH["QUOTE"]["STATUTE_OLD"]
+    return note
 
 
 def level_of(c) -> str:
@@ -256,11 +291,16 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         level, explanation, notes = describe(c)
         counts[level] += 1
         label = LEVEL_LABEL[level]
-        if getattr(c, "type", "") == "JUDGMENT" and c.status == JudgmentStatus.FOUND and c.l2_label == L2Label.NOT_RUN:
+        if (getattr(c, "type", "") == "JUDGMENT" and c.status == JudgmentStatus.FOUND
+                and c.l2_label == L2Label.NOT_RUN and level == "unknown"):
             label = ID_ONLY_LABEL                              # found, but its content was not compared
         row = {"n": n, "level": level, "color": LEVEL_COLOR[level], "label": label,
                "explanation": explanation, "notes": notes, "kind": getattr(c, "type", "OTHER"),
                "raw": text[sp(c).start:sp(c).end] if use_orig else c.raw}
+        if getattr(c, "quoted_text", None):
+            row.update(quoted_text=c.quoted_text, quote_status=c.quote_status.value, quote_nearest=c.quote_nearest,
+                       quote_diff=(diff_pieces(c.quoted_text, c.quote_nearest)
+                                   if c.quote_status == QuoteStatus.CLOSE and c.quote_nearest else None))
         if row["kind"] == "STATUTE":
             row.update(law_name=c.law_name, article=c.article, paragraph=c.paragraph,
                        subparagraph=c.subparagraph, article_text=c.article_text,

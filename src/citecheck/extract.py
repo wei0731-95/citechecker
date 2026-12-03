@@ -413,6 +413,8 @@ def extract_full(text: str, lex: Lexicon) -> ExtractResult:
                  if not any(a.span.start < j.span.end and j.span.start < a.span.end for a in others)]
     attach_claim_sentences(text, judgments)
     attach_statute_claims(text, statutes)
+    from .quote_check import attach_quotes
+    attach_quotes(text, [*statutes, *judgments])
     return ExtractResult(statutes, judgments, warnings, others, _find_unrecognized(text, judgments, others))
 
 

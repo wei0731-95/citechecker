@@ -227,7 +227,7 @@ def eval_cmd(
     typer.echo(f"抽取召回率：{fmt(metrics['extraction_recall'])}")
     typer.echo(f"L1 正確率：{fmt(metrics['l1_accuracy'])}（略過 {metrics['skipped_not_covered']} 筆：年度未涵蓋）")
     for label, key in (("尚未施行標記符合", "not_in_force_match"), ("其他依據抽取符合", "other_authorities_match"),
-                       ("未辨識句子符合", "unrecognized_match")):
+                       ("未辨識句子符合", "unrecognized_match"), ("引號比對正確率", "quote_accuracy")):
         if metrics[key]["den"]:
             typer.echo(f"{label}：{fmt(metrics[key])}")
     if metrics["l2"]:

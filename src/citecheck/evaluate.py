@@ -122,6 +122,7 @@ def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=Non
     nif = [0, 0]      # gold_not_in_force: matched / total
     oth = [0, 0]      # gold_other_authorities
     unrec = [0, 0]    # gold_unrecognized
+    quote = [0, 0]    # gold_quote (SPEC_V6 Phase 3.3)
     errors: list[dict] = []
 
     def err(row, g, kind, gold, system):
@@ -150,6 +151,12 @@ def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=Non
                     st_pairs.append((gold_st, None))
                 continue
             n_matched += 1
+            if "gold_quote" in g:
+                quote[1] += 1
+                if hit.quote_status.value == g["gold_quote"]:
+                    quote[0] += 1
+                else:
+                    err(row, g, "QUOTE_MISMATCH", g["gold_quote"], hit.quote_status.value)
             if g.get("requires_covered_year") and g["requires_covered_year"] not in covered:
                 skipped += 1                       # T6: year not covered -> outside the L1 score
             else:
@@ -181,6 +188,7 @@ def evaluate(rows: list[dict], con: sqlite3.Connection, lex: Lexicon, client=Non
                "not_in_force_match": ratio(*nif),
                "other_authorities_match": ratio(*oth),
                "unrecognized_match": ratio(*unrec),
+               "quote_accuracy": ratio(*quote),
                "l2": l2_metrics(l2_pairs) if client is not None else None,
                "statute_l2": statute_l2_metrics(st_pairs) if client is not None else None,
                "note": "L2 未執行（--no-l2）" if client is None else ""}

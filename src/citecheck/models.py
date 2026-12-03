@@ -69,6 +69,14 @@ class L2Label(str, Enum):
     NOT_RUN = "NOT_RUN"
 
 
+class QuoteStatus(str, Enum):  # SPEC_V6 Phase 3
+    EXACT = "EXACT"
+    ELLIPSIS = "ELLIPSIS"
+    CLOSE = "CLOSE"
+    NOT_FOUND = "NOT_FOUND"
+    NOT_RUN = "NOT_RUN"
+
+
 class Span(BaseModel):
     start: int  # offset in the NORMALIZED brief text, inclusive
     end: int    # exclusive
@@ -127,6 +135,10 @@ class StatuteCitation(BaseModel):
     l2_label: StatuteL2Label = StatuteL2Label.NOT_RUN
     l2_confidence: float | None = None
     is_continuation: bool = False              # SPEC_V3 H5: "、第5項" after "民法第195條第1項"
+    quoted_text: str | None = None             # SPEC_V6 Phase 3: text in quotation marks next to it
+    quote_status: QuoteStatus = QuoteStatus.NOT_RUN
+    quote_similarity: float | None = None
+    quote_nearest: str | None = None           # closest passage of the source (CLOSE / NOT_FOUND)
 
 
 class L2Evidence(BaseModel):
@@ -160,6 +172,10 @@ class JudgmentCitation(BaseModel):
     procedural_dismissal: bool = False                                 # C3
     latest_year_note: bool = False                                     # A3
     similar: list[SimilarJudgment] = Field(default_factory=list)       # G
+    quoted_text: str | None = None             # SPEC_V6 Phase 3: text in quotation marks next to it
+    quote_status: QuoteStatus = QuoteStatus.NOT_RUN
+    quote_similarity: float | None = None
+    quote_nearest: str | None = None           # closest passage of the source (CLOSE / NOT_FOUND)
 
 
 class DataCoverage(BaseModel):
