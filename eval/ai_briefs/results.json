@@ -1,0 +1,65 @@
+{
+  "lookup_date": "2026-12-03",
+  "per_model": {
+    "gpt-4o-2024-11-20": {
+      "citations": 15,
+      "exist": 11,
+      "not_exist": 3,
+      "unknown": 1,
+      "fake_in_covered": 0,
+      "fake_in_covered_flagged": 0,
+      "fake_in_covered_red": 0,
+      "fake_not_covered": 3,
+      "real_flagged_red": 0,
+      "real_in_covered": 0,
+      "fake_self_said_exist": 0,
+      "fake_self_answered": 3,
+      "out_of_scope": 0
+    },
+    "gpt-5.5-2026-04-23": {
+      "citations": 18,
+      "exist": 17,
+      "not_exist": 0,
+      "unknown": 1,
+      "fake_in_covered": 0,
+      "fake_in_covered_flagged": 0,
+      "fake_in_covered_red": 0,
+      "fake_not_covered": 0,
+      "real_flagged_red": 0,
+      "real_in_covered": 0,
+      "fake_self_said_exist": 0,
+      "fake_self_answered": 0,
+      "out_of_scope": 1
+    },
+    "gpt-6.2-sol": {
+      "citations": 11,
+      "exist": 10,
+      "not_exist": 0,
+      "unknown": 1,
+      "fake_in_covered": 0,
+      "fake_in_covered_flagged": 0,
+      "fake_in_covered_red": 0,
+      "fake_not_covered": 0,
+      "real_flagged_red": 0,
+      "real_in_covered": 0,
+      "fake_self_said_exist": 0,
+      "fake_self_answered": 0,
+      "out_of_scope": 2
+    }
+  },
+  "total": {
+    "citations": 44,
+    "exist": 38,
+    "not_exist": 3,
+    "unknown": 3,
+    "fake_in_covered": 0,
+    "fake_in_covered_flagged": 0,
+    "fake_in_covered_red": 0,
+    "fake_not_covered": 3,
+    "real_flagged_red": 0,
+    "real_in_covered": 0,
+    "fake_self_said_exist": 0,
+    "fake_self_answered": 3,
+    "out_of_scope": 3
+  }
+}

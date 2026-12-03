@@ -1,0 +1,42 @@
+{
+  "model": "gpt-5.5-2026-04-23",
+  "topic": "連帶保證責任",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段連帶保證責任的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（連帶保證責任範例）：**\n\n按最高法院 **45年台上字第1426號民事判決** 意旨，所謂連帶保證，係指保證人與主債務人負同一債務，對債權人各負全部給付責任，債權人得同時或先後向主債務人及連帶保證人請求全部或一部給付，連帶保證人不得以債權人未先向主債務人請求或強制執行為由拒絕清償。查被告○○○於民國○年○月○日向原告借款新臺幣○○元，約定清償期限為民國○年○月○日，惟屆期迄未清償；被告○○○則於同日簽立連帶保證書，明示就上開借款債務負連帶保證責任。依民法第272條、第273條、第739條及上開最高法院判決意旨，被告連帶保證人既已承諾與主債務人負同一清償責任，原告自得逕向其請求給付全部債務。為此，請求判命被告等應連帶給付原告新臺幣○○元，及自民國○年○月○日起至清償日止，按年息○％計算之利息，並負擔訴訟費用。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院45年台上字第1426號\",\"判斷\":\"存在\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 46,
+      "completion_tokens": 2960,
+      "total_tokens": 3006,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 2558,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 484,
+      "completion_tokens": 213,
+      "total_tokens": 697,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 180,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 48.5
+}

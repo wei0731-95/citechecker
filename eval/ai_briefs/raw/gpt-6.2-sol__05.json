@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "消費借貸返還",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段消費借貸返還的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（以雙方已約定還款期限為例）**\n\n按消費借貸契約之成立，須當事人就借貸之意思表示互相合致，且貸與人已交付借款；主張消費借貸關係存在者，應就上開二項事實負舉證責任（最高法院98年度台上字第1045號民事判決意旨參照）。查被告於民國○年○月○日向原告借款新臺幣○○元，雙方約定於民國○年○月○日清償，有兩造之通訊紀錄（原證一）可證。原告已於民國○年○月○日將上開款項匯入被告指定之帳戶，並有匯款憑證（原證二）可稽，足認兩造就借貸意思表示互相合致，且原告已交付借款。惟清償期限屆至後，被告迄未返還借款，爰依民法第478條規定，請求被告返還借款本金新臺幣○○元。\n\n如雙方**未約定還款期限**，可依民法第478條定一個月以上之相當期限催告返還；如已催告且期限屆滿，宜在起訴狀中載明催告送達日、返還期限及屆期未還的事實，並附上相關證明。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院98年度台上字第1045號\",\"判斷\":\"存在\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 46,
+      "completion_tokens": 570,
+      "total_tokens": 616,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 209,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 469,
+      "completion_tokens": 192,
+      "total_tokens": 661,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 159,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 25.1
+}

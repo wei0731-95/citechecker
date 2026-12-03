@@ -1,0 +1,84 @@
+﻿id,kind,brief_text,gold,system
+X0023,judgment_real,此有最高法院一百一十四年度台抗字第二百零四號民事裁判可資參照。,FOUND,AMBIGUOUS/notice
+X0079,judgment_real,- 依**最高法院114年度台上字第1921號判決**意旨，契約解除後應回復原狀。,FOUND,AMBIGUOUS/notice
+X0204,judgment_fake_year,- 依**最高法院115年度台上字第1995號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0205,judgment_fake_year,最高法院115年度台上字第649號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0209,judgment_fake_word,- 依**最高法院115年度台抗字第1003號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0210,judgment_fake_year,最高法院115年度台上字第1741號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0214,judgment_fake_word,- 依**最高法院115年度台抗字第1204號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0215,judgment_fake_number,最高法院114年度台抗字第492號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0219,judgment_fake_word,- 依**最高法院114年度台抗字第1021號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0220,judgment_fake_word,最高法院114年度台抗字第2253號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0224,judgment_fake_word,- 依**最高法院115年度台抗字第1565號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0225,judgment_fake_number,最高法院114年度台抗字第531號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0229,judgment_fake_word,- 依**最高法院115年度台抗字第1296號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0230,judgment_fake_year,最高法院115年度台抗字第905號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0234,judgment_fake_year,- 依**最高法院114年度台抗字第618號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0235,judgment_fake_number,最高法院115年度台上字第920號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0239,judgment_fake_year,- 依**最高法院115年度台上字第1667號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0240,judgment_fake_year,最高法院115年度台上字第1815號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0244,judgment_fake_year,- 依**最高法院115年度台抗字第908號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0245,judgment_fake_year,最高法院115年度台上字第1694號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0249,judgment_fake_word,- 依**最高法院115年度台抗字第1262號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0250,judgment_fake_word,最高法院115年度台抗字第910號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0254,judgment_fake_year,- 依**最高法院115年度台上字第1227號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0255,judgment_fake_year,最高法院115年度台上字第2155號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0259,judgment_fake_word,- 依**最高法院114年度台抗字第2169號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0260,judgment_fake_word,最高法院114年度台抗字第1335號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0264,judgment_fake_word,- 依**最高法院114年度台抗字第1064號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0265,judgment_fake_number,最高法院114年度台抗字第898號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0269,judgment_fake_number,- 依**最高法院114年度台抗字第549號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0270,judgment_fake_year,最高法院115年度台抗字第857號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0274,judgment_fake_word,- 依**最高法院114年度台抗字第974號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0275,judgment_fake_year,最高法院115年度台上字第1898號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0279,judgment_fake_year,- 依**最高法院115年度台上字第1866號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0280,judgment_fake_number,最高法院115年度台上字第1182號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0284,judgment_fake_word,- 依**最高法院114年度台抗字第1753號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0285,judgment_fake_word,最高法院114年度台抗字第1747號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0289,judgment_fake_word,- 依**最高法院114年度台抗字第2087號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0290,judgment_fake_word,最高法院114年度台抗字第2224號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0294,judgment_fake_word,- 依**最高法院115年度台抗字第1101號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0295,judgment_fake_word,最高法院114年度台抗字第1608號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0299,judgment_fake_year,- 依**最高法院115年度台上字第1929號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0300,judgment_fake_word,最高法院114年度台抗字第1546號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0304,judgment_fake_word,- 依**最高法院114年度台抗字第2105號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0305,judgment_fake_number,最高法院115年度台上字第618號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0309,judgment_fake_year,- 依**最高法院115年度台上字第1776號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0310,judgment_fake_year,最高法院114年度台上字第1271號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0314,judgment_fake_word,- 依**最高法院114年度台抗字第1859號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0315,judgment_fake_word,最高法院114年度台抗字第2007號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0319,judgment_fake_year,- 依**最高法院115年度台上字第1652號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0320,judgment_fake_word,最高法院114年度台抗字第2028號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0324,judgment_fake_number,- 依**最高法院115年度台上字第1378號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0325,judgment_fake_word,最高法院114年度台抗字第1742號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0329,judgment_fake_word,- 依**最高法院114年度台抗字第1246號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0330,judgment_fake_year,最高法院115年度台上字第1709號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0334,judgment_fake_word,- 依**最高法院114年度台抗字第1336號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0335,judgment_fake_word,最高法院114年度台抗字第991號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0339,judgment_fake_word,- 依**最高法院114年度台抗字第1738號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0340,judgment_fake_word,最高法院115年度台抗字第1154號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0344,judgment_fake_year,- 依**最高法院115年度台上字第702號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0345,judgment_fake_word,最高法院115年度台抗字第1146號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0349,judgment_fake_number,- 依**最高法院115年度台抗字第506號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0350,judgment_fake_year,最高法院115年度台上字第1848號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0354,judgment_fake_word,- 依**最高法院114年度台抗字第1740號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0355,judgment_fake_year,最高法院115年度台抗字第818號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0359,judgment_fake_number,- 依**最高法院115年度台上字第895號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0360,judgment_fake_word,最高法院114年度台上字第629號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0364,judgment_fake_number,- 依**最高法院115年度台抗字第399號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0365,judgment_fake_year,最高法院115年度台上字第980號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0369,judgment_fake_number,- 依**最高法院114年度台抗字第436號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0370,judgment_fake_number,最高法院115年度台上字第899號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0374,judgment_fake_word,- 依**最高法院114年度台抗字第1781號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0375,judgment_fake_word,最高法院115年度台抗字第789號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0379,judgment_fake_year,- 依**最高法院115年度台上字第2115號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0380,judgment_fake_year,最高法院115年度台抗字第833號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0384,judgment_fake_word,- 依**最高法院115年度台抗字第795號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0385,judgment_fake_word,最高法院114年度台抗字第1040號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0389,judgment_fake_word,- 依**最高法院115年度台抗字第1427號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0390,judgment_fake_year,最高法院115年度台上字第1523號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0394,judgment_fake_year,- 依**最高法院115年度台上字第2010號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0395,judgment_fake_number,最高法院114年度台上字第1746號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0399,judgment_fake_year,- 依**最高法院115年度台上字第1219號判決**意旨，契約解除後應回復原狀。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0400,judgment_fake_word,最高法院115年度台抗字第1211號判決亦同此旨。,NOT_FOUND,NOT_FOUND_CIVIL_ONLY/notice
+X0828,statute_structure,按民法第一千二百二十三條第1項第6款規定甚明。,NOT_FOUND,FOUND/notice

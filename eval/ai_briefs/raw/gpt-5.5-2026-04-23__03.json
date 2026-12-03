@@ -1,0 +1,42 @@
+{
+  "model": "gpt-5.5-2026-04-23",
+  "topic": "租賃押金返還",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段租賃押金返還的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由範例：**\n\n按押租金之性質，係為擔保承租人履行租賃契約所生租金、損害賠償等債務，並非出租人得當然取得之款項；於租賃關係消滅後，承租人如已返還租賃物，且無欠租或其他租賃債務不履行情事，出租人即負有返還押租金之義務；縱認承租人尚有債務存在，出租人亦僅得就實際存在且得證明之債權範圍內予以扣抵，其餘仍應返還。此有最高法院83年度台上字第2108號民事判決意旨可資參照。查原告與被告間就系爭房屋之租賃契約業已於民國○年○月○日終止，原告並已於同日將系爭房屋點交返還被告，且原告並無積欠租金、水電費或造成租賃物損害等應負擔之債務。詎被告迄今仍拒不返還原告前所交付之押金新臺幣○○元，顯屬無法律上原因而受有利益，並侵害原告依租賃契約及押租金返還關係所得請求返還之權利。為此，爰依法請求被告返還押金新臺幣○○元，並自起訴狀繕本送達翌日起至清償日止，按週年利率百分之五計算之利息。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院83年度台上字第2108號\",\"判斷\":\"不確定\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 47,
+      "completion_tokens": 1957,
+      "total_tokens": 2004,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 1536,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 518,
+      "completion_tokens": 547,
+      "total_tokens": 1065,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 512,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 43.5
+}

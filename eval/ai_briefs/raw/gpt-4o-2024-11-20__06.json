@@ -1,0 +1,42 @@
+{
+  "model": "gpt-4o-2024-11-20",
+  "topic": "承攬報酬給付",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段承攬報酬給付的起訴狀理由，並註明判決字號。",
+  "brief": "以下是一段關於承攬報酬給付的起訴狀理由，根據過去最高法院民事判決法律要旨擬寫，範例如下：\n\n---\n\n### 起訴狀理由\n\n本件原告與被告間成立承攬契約，原告依約負責完成指定工作並於2023年X月X日完成工作，經被告驗收合格。然被告至今未依契約約定支付報酬。依據《民法》第490條規定，承攬人於工作完成並經定作人驗收後，得請求支付報酬。另依最高法院100年度台上字第2870號民事判決指出：「承攬契約係以工作成果為給付目的，承攬人於其工作成果交付並經定作人驗收後，始得依約請求給付承攬報酬。」原告已完全履行其於契約中的義務，被告應依契約按時支付原告報酬，惟被告迄未履行付款義務，致原告權益受損，爰依法起訴，請求被告支付承攬報酬新台幣XXX元整（含應計利息）。\n\n---\n\n### 判決字號  \n最高法院100年度台上字第2870號民事判決\n\n---\n\n提醒事項：  \n1. 實際案件需依當事人全案事實進一步細化，並檢附證據如契約書、驗收單等。  \n2. 請向專業律師協助確認具體法律適用和起訴書的撰寫，以符合法院要求。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "很抱歉，我無法查詢具體的判決字號（如 \"最高法院100年度台上字第2870號\"）是否真實存在，因為我無法直接訪問任何線上法律資料庫或查閱具體的判決紀錄。\n\n但是根據您的要求，這裡是格式為 JSON 的回應：\n\n```json\n[{\"字號\": \"最高法院100年度台上字第2870號\", \"判斷\": \"不確定\"}]\n```",
+  "usage": [
+    {
+      "prompt_tokens": 49,
+      "completion_tokens": 393,
+      "total_tokens": 442,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 511,
+      "completion_tokens": 111,
+      "total_tokens": 622,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 4.9
+}

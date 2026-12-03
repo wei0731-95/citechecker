@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "買賣瑕疵擔保",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段買賣瑕疵擔保的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（以請求減少價金並返還溢付價金為例）**\n\n按最高法院73年度台上字第1173號民事判決意旨，凡依通常交易觀念或當事人之約定，買賣標的物應具備之價值、效用或品質而不具備者，即屬物之瑕疵，且不以物質上之缺陷為限。兩造於［契約日期］就［買賣標的］訂立買賣契約，約定價金為新臺幣［金額］元，原告已付清價金，被告並於［交付日期］交付標的物。惟依［檢測報告、鑑定意見或其他證據］，該標的物於交付時即有［具體瑕疵］，致其［具體說明價值或通常效用如何減損］，且減損程度並非無關重要，依民法第354條規定，被告應負物之瑕疵擔保責任。原告於［發現日期］發現瑕疵後，即於［通知日期］以［通知方式］通知被告，並於［行使日期］依民法第359條向被告表示減少價金。依［鑑價資料］所示標的物無瑕疵與有瑕疵時之價值比例，以約定價金為基礎計算，應減少之價金為新臺幣［請求金額］元。被告就該溢付價金已無法律上原因得予保有，爰依民法第179條請求被告返還新臺幣［請求金額］元。\n\n如尚未向被告表示減少價金，可將該句改為「原告以本起訴狀繕本之送達，向被告為減少價金之意思表示」，並確認送達時仍在民法第365條所定期間內。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院73年度台上字第1173號\",\"判斷\":\"存在\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 50,
+      "completion_tokens": 757,
+      "total_tokens": 807,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 268,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 601,
+      "completion_tokens": 144,
+      "total_tokens": 745,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 111,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 24.8
+}

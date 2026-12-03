@@ -1,0 +1,42 @@
+{
+  "model": "gpt-5.5-2026-04-23",
+  "topic": "侵權行為損害賠償",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段侵權行為損害賠償的起訴狀理由，並註明判決字號。",
+  "brief": "以下文字可置於起訴狀「事實及理由」中，請依實際事實替換括號內容：\n\n被告於民國（　）年（　）月（　）日，在（地點）因故意或過失為（具體侵害行為），不法侵害原告之（身體、健康、所有權、名譽或其他權利），致原告受有（醫療費、修繕費、工作損失、財產損害等）共新臺幣（　）元之損害，並受有精神上痛苦。按民法第184條第1項前段規定，因故意或過失不法侵害他人權利者，負損害賠償責任；又最高法院48年台上字第481號民事判決意旨認為，損害賠償之債，須有損害之發生、責任原因事實，且二者間具有相當因果關係，始得成立。查被告上開行為顯屬故意或過失不法侵害原告權利，且原告所受前開損害均係因被告行為直接造成，二者間具有相當因果關係，依前揭最高法院判決意旨，被告自應負侵權行為損害賠償責任。另就原告所受精神上痛苦部分，最高法院51年台上字第223號民事判決亦認，慰撫金之核給得斟酌雙方身分、資力、加害程度及其他一切情狀定其相當數額，爰依民法第184條第1項、第193條、第195條等規定，請求被告賠償新臺幣（　）元及法定遲延利息。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[\n  {\n    \"字號\": \"最高法院48年台上字第481號\",\n    \"判斷\": \"存在\"\n  },\n  {\n    \"字號\": \"最高法院51年台上字第223號\",\n    \"判斷\": \"存在\"\n  }\n]",
+  "usage": [
+    {
+      "prompt_tokens": 51,
+      "completion_tokens": 1995,
+      "total_tokens": 2046,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 1537,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 560,
+      "completion_tokens": 353,
+      "total_tokens": 913,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 282,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 43.1
+}

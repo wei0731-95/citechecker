@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "共有物分割",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段共有物分割的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（以共有土地、請求原物分割為例）**\n\n坐落○○縣（市）○○區○○段○○地號土地（下稱系爭土地）為原告與被告所共有，各共有人之應有部分如附表所示，有土地登記第一類謄本可稽。系爭土地並無因其使用目的而不能分割之情形，共有人間亦無有效之不分割約定，惟迄未能就分割方法達成協議，爰依民法第823條第1項及第824條第2項規定，請求裁判分割。按分割共有物究以原物分割或變價分割為適當，應斟酌共有物之性質、經濟效用及全體共有人之利益，公平決定（**最高法院51年台上字第271號民事判決意旨參照**）。原告所提附圖分割方案，係依系爭土地之地形、現有使用情形及對外通行條件規劃，使分割後各宗土地均得獨立使用，並兼顧各共有人之利益，爰請求依附圖方案為原物分配；如有共有人未能按其應有部分受分配，並請依民法第824條第3項，以金錢補償之。\n\n提出前，請依地籍資料及分割方案確認「無有效之不分割約定」及「分割後各宗土地均得獨立使用」等敘述符合實情。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院51年台上字第271號\",\"判斷\":\"存在\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 44,
+      "completion_tokens": 698,
+      "total_tokens": 742,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 312,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 492,
+      "completion_tokens": 386,
+      "total_tokens": 878,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 354,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 29.8
+}

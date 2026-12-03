@@ -1,0 +1,42 @@
+{
+  "model": "gpt-5.5-2026-04-23",
+  "topic": "不當得利返還",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段不當得利返還的起訴狀理由，並註明判決字號。",
+  "brief": "以下為「不當得利返還」起訴狀理由範例，可依實際事實替換括號內容：\n\n**起訴狀理由：**  \n按民法第179條前段規定：「無法律上之原因而受利益，致他人受損害者，應返還其利益。」又最高法院**100年度台上字第899號民事判決**意旨認為，主張不當得利請求權存在者，應就他方受有利益、自己受有損害及該利益欠缺法律上原因等要件負舉證責任；於給付型不當得利，所謂無法律上原因，係指給付欠缺給付目的。查原告於民國○年○月○日因（誤匯款項／預付價金／誤認兩造間有契約關係）而匯款新臺幣○○元至被告所有之○○銀行帳戶，被告因此受有同額金錢利益，原告財產則相應減少。惟兩造間並無買賣、借貸、委任或其他得使被告受領該款項之法律關係，原告給付目的自始不存在或嗣後未能達成，被告受領上開款項顯屬無法律上原因而受利益，並致原告受有損害。爰依民法第179條規定，請求被告返還新臺幣○○元，及自起訴狀繕本送達翌日起至清償日止，按年息百分之五計算之利息。\n\n**引用判決字號：**最高法院100年度台上字第899號民事判決。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院100年度台上字第899號民事判決\",\"判斷\":\"不確定\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 46,
+      "completion_tokens": 3003,
+      "total_tokens": 3049,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 2560,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 527,
+      "completion_tokens": 320,
+      "total_tokens": 847,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 282,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 58.9
+}

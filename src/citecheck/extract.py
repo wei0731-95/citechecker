@@ -98,7 +98,7 @@ _COURT_TAIL = re.compile(rf"({_COURT})\s*((?:民事|刑事|行政)庭?)?\s*$")
 _REF = re.compile(r"(\d+)年度?([一-鿿]{1,4}?)字第(\d+)號")
 _ELL = re.compile(r"(?:、|及|暨|與)\s*第(\d+)號")
 _SEP = re.compile(r"(?:、|及|暨|與)\s*")
-_KIND = re.compile(r"\s*(民事|刑事|行政)?(大法庭)?(判決|裁定|判例|決議)")
+_KIND = re.compile(r"\s*(民事|刑事|行政)?(大法庭)?(判決|裁定|判例|決議|裁判)")   # 「民事裁判」: domain only
 _INCOMPLETE = re.compile(r"最高法院[^。；，\n]{0,20}?\d+年度?[^。；，\n]{0,12}")
 
 
@@ -169,7 +169,7 @@ def _extract_judgments(text: str, lex: Lexicon, warnings: list[str]) -> list[Jud
         doc_kind = None
         end_all = pos
         if km:
-            doc_kind = km.group(3)
+            doc_kind = km.group(3) if km.group(3) != "裁判" else None
             end_all = km.end()
             if km.group(1):
                 domain = km.group(1)

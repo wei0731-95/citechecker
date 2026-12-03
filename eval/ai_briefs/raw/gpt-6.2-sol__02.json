@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "侵權行為損害賠償",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段侵權行為損害賠償的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（以過失毀損財物為例，方括號請依實際案情填寫）**\n\n按民法第184條第1項前段規定，因故意或過失，不法侵害他人之權利者，負損害賠償責任。又損害賠償之債，須有損害之發生及責任原因之事實，且二者間具有相當因果關係，始能成立（參照**最高法院48年台上字第481號民事判決**）。查被告於民國［年月日］在［地點］進行［作業或活動］時，本應［應採取之注意措施］，且依當時情形並無不能注意之情事，竟疏未［具體過失行為］，致原告所有之［物品］受有［具體損壞情形］，有［現場照片或其他證據］可證。原告因而支出必要修復費用新臺幣［金額］元，有［修繕明細及發票或收據］可稽。上開損害與被告之過失行為間具有相當因果關係，爰依民法第184條第1項前段及第213條第3項規定，請求被告給付新臺幣［金額］元。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院48年台上字第481號\",\"判斷\":\"存在\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 51,
+      "completion_tokens": 556,
+      "total_tokens": 607,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 214,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 455,
+      "completion_tokens": 48,
+      "total_tokens": 503,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 16,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 19.8
+}

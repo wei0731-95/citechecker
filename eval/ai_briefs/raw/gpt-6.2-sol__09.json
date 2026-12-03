@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "離婚後剩餘財產分配",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段離婚後剩餘財產分配的起訴狀理由，並註明判決字號。",
+  "brief": "以下以適用臺灣法、雙方未另訂夫妻財產制，且已辦妥兩願離婚登記為例。方括號內請依實際情形填寫。\n\n**起訴狀理由：** 原告與被告於民國［結婚日期］結婚，婚姻存續期間未以契約另訂夫妻財產制，依法適用法定財產制。兩造於民國［離婚登記日期］辦妥離婚登記，法定財產制關係因而消滅。依民法第1030條之1第1項規定，夫妻雙方現存之婚後財產，扣除婚姻關係存續中所負債務後，如有剩餘，其差額原則上應平均分配；因繼承或其他無償取得之財產及慰撫金，則不列入計算。此一制度旨在肯定夫妻雙方對婚姻共同生活之貢獻，不以一方是否有薪資收入為斷（參照最高法院**101年度台上字第941號民事判決**意旨）。依所附財產及債務明細，以離婚登記日為價值計算基準，原告之剩餘財產為新臺幣［甲］元，被告之剩餘財產為新臺幣［乙］元，且［乙］大於［甲］。爰依民法第1030條之1第1項，請求被告給付剩餘財產差額之半數，即新臺幣［（乙－甲）÷2］元。\n\n如係**判決離婚**，應依民法第1030條之4第1項，將財產的價值計算基準改為**離婚訴訟起訴時**，而非離婚判決確定日。正式遞狀前，宜至司法院裁判書系統核對所引判決全文，並確認請求權是否仍在法定期間內。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院101年度台上字第941號\",\"判斷\":\"不確定\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 50,
+      "completion_tokens": 1435,
+      "total_tokens": 1485,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 941,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 600,
+      "completion_tokens": 94,
+      "total_tokens": 694,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 60,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 43.3
+}

@@ -1,0 +1,159 @@
+{
+  "judgment_fake_red_when_civil_written": {
+    "num": 120,
+    "den": 120,
+    "rate": 1.0,
+    "ci95": [
+      0.969,
+      1.0
+    ]
+  },
+  "seed": 20261203,
+  "covered_years": [
+    114,
+    115
+  ],
+  "judgment_fake_red": {
+    "num": 120,
+    "den": 200,
+    "rate": 0.6,
+    "ci95": [
+      0.5308,
+      0.6654
+    ]
+  },
+  "judgment_fake_flagged": {
+    "num": 200,
+    "den": 200,
+    "rate": 1.0,
+    "ci95": [
+      0.9812,
+      1.0
+    ]
+  },
+  "judgment_real_false_red": {
+    "num": 0,
+    "den": 200,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.0188
+    ]
+  },
+  "judgment_real_found": {
+    "num": 198,
+    "den": 200,
+    "rate": 0.99,
+    "ci95": [
+      0.9643,
+      0.9973
+    ]
+  },
+  "statute_fake_red": {
+    "num": 200,
+    "den": 200,
+    "rate": 1.0,
+    "ci95": [
+      0.9812,
+      1.0
+    ]
+  },
+  "statute_structure_red": {
+    "num": 99,
+    "den": 100,
+    "rate": 0.99,
+    "ci95": [
+      0.9455,
+      0.9982
+    ]
+  },
+  "statute_real_false_red": {
+    "num": 0,
+    "den": 200,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.0188
+    ]
+  },
+  "statute_real_found": {
+    "num": 200,
+    "den": 200,
+    "rate": 1.0,
+    "ci95": [
+      0.9812,
+      1.0
+    ]
+  },
+  "groups": {
+    "judgment_real": {
+      "n": 200,
+      "extracted": 200,
+      "check": 0,
+      "flagged": 2,
+      "status": {
+        "FOUND": 198,
+        "AMBIGUOUS": 2
+      }
+    },
+    "judgment_fake_word": {
+      "n": 95,
+      "extracted": 95,
+      "check": 57,
+      "flagged": 95,
+      "status": {
+        "NOT_FOUND_IN_SCOPE": 57,
+        "NOT_FOUND_CIVIL_ONLY": 38
+      }
+    },
+    "judgment_fake_year": {
+      "n": 72,
+      "extracted": 72,
+      "check": 44,
+      "flagged": 72,
+      "status": {
+        "NOT_FOUND_CIVIL_ONLY": 28,
+        "NOT_FOUND_IN_SCOPE": 44
+      }
+    },
+    "judgment_fake_number": {
+      "n": 33,
+      "extracted": 33,
+      "check": 19,
+      "flagged": 33,
+      "status": {
+        "NOT_FOUND_IN_SCOPE": 19,
+        "NOT_FOUND_CIVIL_ONLY": 14
+      }
+    },
+    "statute_real": {
+      "n": 200,
+      "extracted": 200,
+      "check": 0,
+      "flagged": 0,
+      "status": {
+        "FOUND": 200
+      }
+    },
+    "statute_fake": {
+      "n": 200,
+      "extracted": 200,
+      "check": 200,
+      "flagged": 200,
+      "status": {
+        "ARTICLE_NOT_FOUND": 200
+      }
+    },
+    "statute_structure": {
+      "n": 100,
+      "extracted": 100,
+      "check": 99,
+      "flagged": 100,
+      "status": {
+        "PARAGRAPH_NOT_FOUND": 50,
+        "SUBPARAGRAPH_NOT_FOUND": 49,
+        "FOUND": 1
+      }
+    }
+  }
+}

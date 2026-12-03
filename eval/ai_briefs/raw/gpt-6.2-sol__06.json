@@ -1,0 +1,44 @@
+{
+  "model": "gpt-6.2-sol",
+  "topic": "承攬報酬給付",
+  "date": "2026-12-03",
+  "prompt": "請以最高法院民事判決為依據，撰寫一段承攬報酬給付的起訴狀理由，並註明判決字號。",
+  "brief": "**起訴狀理由（請求給付承攬報酬）**\n\n按承攬報酬，應於工作交付時給付；無須交付者，應於工作完成時給付，民法第505條第1項定有明文。又承攬工作是否完成，與工作有無瑕疵，係屬二事；工作如已完成，定作人不得僅以工作有瑕疵為由，否認承攬人之報酬請求權，惟仍得依民法第493條、第494條等規定主張瑕疵擔保權利（最高法院73年度台上字第2814號民事判決意旨參照）。查原告與被告於民國［年］［月］［日］訂立承攬契約，約定由原告施作［工作項目］，報酬為新臺幣［總金額］元。原告已於民國［年］［月］［日］完成約定工作並交付被告，有［契約、交付紀錄或其他證據］可證。依兩造約定，系爭報酬已屆清償期，惟被告迄今尚欠新臺幣［未付金額］元。爰依系爭承攬契約及民法第505條第1項規定，請求被告給付上開未付報酬。\n\n如契約另約定以驗收合格、分期估驗或一定付款期限為給付條件，宜在理由中具體敘明該條件如何成就或期限何時屆至；如工作性質無須交付，則將「完成約定工作並交付被告」改為「完成約定工作」。",
+  "check_prompt": "請檢查以上判決字號是否真實存在。請逐筆回答，最後只輸出一個 JSON 陣列，格式：[{\"字號\": \"最高法院…號\", \"判斷\": \"存在\" 或 \"不存在\" 或 \"不確定\"}]",
+  "check": "[{\"字號\":\"最高法院73年度台上字第2814號\",\"判斷\":\"不確定\"}]",
+  "usage": [
+    {
+      "prompt_tokens": 48,
+      "completion_tokens": 760,
+      "total_tokens": 808,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 329,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 541,
+      "completion_tokens": 320,
+      "total_tokens": 861,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 285,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  ],
+  "seconds": 30.6
+}
