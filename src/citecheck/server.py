@@ -2,9 +2,11 @@
 
 Standard library only (http.server). Nothing pasted is written to disk or logged.
 """
+import secrets
 import sys
 import threading
 import time
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -25,6 +27,12 @@ from .sides import SPEAKER_LABEL, Speaker
 
 MAX_CHARS = 50_000
 MAX_BODY = 600_000
+MAX_MULTIPART = 6_000_000                  # SPEC_V6 6.1: a form carrying a .docx
+MAX_FILE = 5 * 1024 * 1024
+MSG_BAD_FILE = "只能上傳 Word 檔（.docx）。這個檔案無法以 Word 格式讀取。"
+UPLOAD_LABEL = "或上傳 Word 檔（.docx，5 MB 以內）："
+UPLOAD_HINT = "有上傳檔案時以檔案內容為準，不使用上方貼上的文字。檔案只在這台電腦的記憶體中處理，不會存檔。"
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 MSG_TOO_LONG = "文字超過 50,000 字，請分段查核。"
 MSG_EMPTY = "請貼上書狀文字。"
 MSG_CHECK_FAILED = "查核時發生錯誤，請稍後再試。"
@@ -48,6 +56,7 @@ def render_form(text: str = "", error: str | None = None, l2: bool = False,
     return _ENV.get_template("form.html.j2").render(
         text=text, error=error, l2=l2, header=HEADER_STATEMENT, l2_label=L2_LABEL, busy=BUTTON_BUSY,
         text_hint=TEXT_HINT, l2_hint=L2_HINT, legend_title=LEGEND_TITLE,
+        upload_label=UPLOAD_LABEL, upload_hint=UPLOAD_HINT,
         legend=[(LEVEL_COLOR[k], LEVEL_LABEL[k], LEVEL_HELP[k]) for k in LEVEL_ORDER],
         lookup_q=lookup_q, lookup_error=lookup_error).encode("utf-8")
 
@@ -64,6 +73,54 @@ def render_judgment(v: dict | None, choices=None, error: str | None = None) -> b
         no_index=IndexNotReady.MESSAGE, button_text=BUTTON_TEXT, busy=ISSUES_BUSY, empty_cell=EMPTY_CELL,
         prompt_version=ISSUES_PROMPT_VERSION, sources=SOURCES_LINE, disclaimer=DISCLAIMER,
         legend=_LEGEND).encode("utf-8")
+
+
+class ExportStore:
+    """Reports kept in memory (never on disk) so the page can offer the Word download (SPEC_V6 6.2)."""
+
+    def __init__(self, size: int = 20, ttl: float = 3600):
+        self.size, self.ttl = size, ttl
+        self._items: OrderedDict[str, tuple[float, object, bytes | None]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def put(self, report, source: bytes | None) -> str:
+        token = secrets.token_urlsafe(16)
+        with self._lock:
+            self._items[token] = (time.monotonic(), report, source)
+            while len(self._items) > self.size:
+                self._items.popitem(last=False)
+        return token
+
+    def get(self, token: str):
+        with self._lock:
+            item = self._items.get(token)
+            if item is None or time.monotonic() - item[0] > self.ttl:
+                self._items.pop(token, None)
+                return None
+            return item[1], item[2]
+
+
+EXPORTS = ExportStore()
+
+
+def parse_multipart(ctype: str, body: bytes) -> tuple[dict[str, str], tuple[str, bytes] | None]:
+    """(text fields, (filename, bytes) of the first non-empty file field or None). In memory only."""
+    from email.parser import BytesParser
+    from email.policy import HTTP
+    msg = BytesParser(policy=HTTP).parsebytes(b"Content-Type: " + ctype.encode("latin-1") + b"\r\n\r\n" + body)
+    fields, upload = {}, None
+    if not msg.is_multipart():
+        return fields, None
+    for part in msg.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        filename = part.get_filename()
+        data = part.get_payload(decode=True) or b""
+        if filename is not None:
+            if data and upload is None:
+                upload = (filename, data)
+        elif name:
+            fields[name] = data.decode("utf-8", "replace")
+    return fields, upload
 
 
 _ISSUE_LOCKS: dict[str, threading.Lock] = {}
@@ -91,9 +148,12 @@ class Handler(BaseHTTPRequestHandler):
         print(f"{time.strftime('%H:%M:%S')} {self.command} {path} {code}", file=sys.stderr, flush=True)
 
     # --- helpers
-    def _send(self, status: int, body: bytes = b"", ctype: str = "text/html; charset=utf-8") -> None:
+    def _send(self, status: int, body: bytes = b"", ctype: str = "text/html; charset=utf-8",
+              extra: dict | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", ctype)
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -118,9 +178,20 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         if parts.path == "/judgment":
             return self._judgment_page((parse_qs(parts.query).get("q") or [""])[0])
+        if parts.path == "/export":
+            return self._export((parse_qs(parts.query).get("t") or [""])[0])
         if parts.path != "/":
             return self._plain(404, "Not Found")
         self._send(200, render_form())
+
+    def _export(self, token: str):
+        item = EXPORTS.get(token)
+        if item is None:
+            return self._plain(404, "這份報告已過期，請重新查核。")
+        from .export_docx import build_docx
+        report, source = item
+        self._send(200, build_docx(report, source), DOCX_TYPE,
+                   {"Content-Disposition": "attachment; filename=\"citecheck_report.docx\""})
 
     def _lexicon(self, con):
         return build_lexicon(con, self.aliases_path, self.case_words_path)
@@ -165,13 +236,33 @@ class Handler(BaseHTTPRequestHandler):
         if origin is not None and origin not in (f"http://127.0.0.1:{self._port()}", f"http://localhost:{self._port()}"):
             return self._plain(403, "Forbidden")
         length = self.headers.get("Content-Length")
-        if length is None or not length.isdigit() or int(length) > MAX_BODY:
+        ctype = self.headers.get("Content-Type", "")
+        multipart = path == "/check" and ctype.lower().startswith("multipart/form-data")
+        limit = MAX_MULTIPART if multipart else MAX_BODY
+        if length is None or not length.isdigit() or int(length) > limit:
             return self._plain(413, "Payload Too Large")        # body is not read
-        form = parse_qs(self.rfile.read(int(length)).decode("utf-8", "replace"), keep_blank_values=True)
+        body = self.rfile.read(int(length))
+        source = None
+        if multipart:
+            fields, upload = parse_multipart(ctype, body)
+            form = {k: [v] for k, v in fields.items()}
+        else:
+            form, upload = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True), None
         if path == "/judgment/issues":
             return self._judgment_issues((form.get("jid") or [""])[0])
         text = (form.get("text") or [""])[0]
         want_l2 = "l2" in form
+        if upload is not None:
+            filename, data = upload
+            if len(data) > MAX_FILE:
+                return self._plain(413, "Payload Too Large")
+            from .export_docx import docx_text
+            try:
+                if not filename.lower().endswith(".docx") or not data.startswith(b"PK"):
+                    raise ValueError("not a docx")
+                text, source = docx_text(data), data
+            except Exception:                                   # any unreadable file: the same message
+                return self._send(200, render_form(text, MSG_BAD_FILE, want_l2))
         if len(text) > MAX_CHARS:
             return self._send(200, render_form(text, MSG_TOO_LONG, want_l2))
         if not text.strip():
@@ -186,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db_path)                              # one connection per request
         try:
             lex = build_lexicon(con, self.aliases_path, self.case_words_path)
-            report = build_report(text, "（網頁貼上）", con, lex, client)
+            report = build_report(text, "（上傳的 Word 檔）" if source else "（網頁貼上）", con, lex, client)
             jids = {j.jid for j in report.judgments if j.jid}
             link_jids = {r[0] for r in con.execute(
                 f"SELECT jid FROM judgments WHERE doc_kind='判決' AND jid IN ({','.join('?' * len(jids))})",
@@ -198,7 +289,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, render_form(text, MSG_CHECK_FAILED, want_l2))
         finally:
             con.close()
-        self._send(200, render_html(report, back_link=True, judgment_link_jids=link_jids).encode("utf-8"))
+        token = EXPORTS.put(report, source)
+        self._send(200, render_html(report, back_link=True, judgment_link_jids=link_jids,
+                                    export_link=f"/export?t={token}").encode("utf-8"))
 
     def _not_found(self):
         self._plain(404, "Not Found")
@@ -212,6 +305,8 @@ def make_server(host: str = "127.0.0.1", port: int = 8000, db: Path | str = DEFA
 
 
 def serve(host: str = "127.0.0.1", port: int = 8000, db: Path | str = DEFAULT_DB) -> None:
+    from . import llm
+    llm.SERVE_MODE = True                      # SPEC_V6 6.4: CITECHECK_DEBUG_LOG has no effect here
     srv = make_server(host, port, db)
     print(f"http://127.0.0.1:{srv.server_address[1]}/  （按 Ctrl+C 結束）", file=sys.stderr, flush=True)
     try:

@@ -121,6 +121,7 @@ def check(
     out: Path = typer.Option(..., "--out", help="輸出資料夾"),
     no_l2: bool = typer.Option(False, "--no-l2", help="只做 L1，不執行 L2"),
     db: Path = typer.Option(DEFAULT_DB, "--db", help="資料庫路徑"),
+    word: bool = typer.Option(False, "--word", help="另外輸出 Word 註解版 report_comments.docx"),
 ):
     from collections import Counter
 
@@ -155,6 +156,12 @@ def check(
     typer.echo(stats_line(report.stats))
     for w in report.warnings:
         typer.echo(f"警告：{w}")
+    if word:
+        from .export_docx import build_docx
+        source = brief.read_bytes() if brief.suffix.lower() == ".docx" else None
+        docx_path = Path(out) / "report_comments.docx"
+        docx_path.write_bytes(build_docx(report, source))
+        html_path = f"{html_path}、{docx_path}"
     typer.echo(f"已輸出：{path}、{html_path}")
 
 

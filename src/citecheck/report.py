@@ -65,15 +65,23 @@ def build_report(raw_text: str, input_file: str, con: sqlite3.Connection, lex: L
     judgments = [verify_judgment(j, con, lex) for j in judgments]
     apply_quote_checks(statutes, judgments, con)
     stats = RunStats()
-    if client is None:
-        for j in judgments:
-            j.l2_label = L2Label.NOT_RUN
-    else:
-        from .judge import apply_l2
-        apply_l2(judgments, con, client, stats)
-        from .suggest import apply_suggestions
-        apply_suggestions(judgments, con, client, stats)
-    apply_statute_l2(statutes, client, stats)
+    originals: dict[int, str] = {}
+    if client is not None:                     # SPEC_V6 6.3: only the text sent out is masked
+        from .redact import redact_claims
+        originals, stats.redacted = redact_claims([*statutes, *judgments])
+    try:
+        if client is None:
+            for j in judgments:
+                j.l2_label = L2Label.NOT_RUN
+        else:
+            from .judge import apply_l2
+            apply_l2(judgments, con, client, stats)
+            from .suggest import apply_suggestions
+            apply_suggestions(judgments, con, client, stats)
+        apply_statute_l2(statutes, client, stats)
+    finally:
+        from .redact import restore_claims
+        restore_claims([*statutes, *judgments], originals)
     stats.api_calls = api_calls_of(client) if client is not None else 0
     stats.cache_hits = getattr(client, "cache_hits", 0) if client is not None else 0
     if client is not None:
@@ -199,6 +207,8 @@ ZH = {
         "NEAREST": "原文中最相近的一段",
         "DIFF_LEGEND": "刪除線：書狀有、原文沒有；底線：原文有、書狀沒有。",
     },
+    "REDACT_NOTE": "送給 AI 服務的句子已先自動遮蔽 {n} 處個人資料（身分證字號、統一編號、電話、電子郵件、地址）；"
+                   "人名不會自動遮蔽。",
     "LLM_ERROR_NOTE": "內容比對時有 {n} 次 AI 服務呼叫沒有完成（{why}），相關的引用標為「不確定」或沒有比對內容。字號與條號的查核結果不受影響。",
 }
 
@@ -292,8 +302,11 @@ def month_range_note(months: list[str]) -> str:
     return f"{months[0]}–{months[-1]}（缺漏 {missing} 個月）"
 
 
+EXPORT_TEXT = "下載 Word 註解版"
+
+
 def render_html(report: Report, today: date | None = None, back_link: bool = False,
-                judgment_link_jids: set | None = None) -> str:
+                judgment_link_jids: set | None = None, export_link: str | None = None) -> str:
     """back_link: show a link back to the form (only meaningful when served by `citecheck serve`).
     judgment_link_jids: web only; FOUND 判決 jids that get a link to /judgment (SPEC_V4 W3)."""
     from jinja2 import Environment, PackageLoader, select_autoescape
@@ -355,6 +368,8 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         cap_note=ZH["CAP_NOTE"].format(n=report.stats.skipped_by_cap) if report.stats.skipped_by_cap > 0 else None,
         llm_error_note=(ZH["LLM_ERROR_NOTE"].format(n=report.stats.llm_errors, why=report.stats.llm_error_message or "原因不明")
                         if report.stats.llm_errors > 0 else None),
+        redact_note=(ZH["REDACT_NOTE"].format(n=report.stats.redacted)
+                     if report.llm_model or report.stats.redacted else None),
         months_note=month_range_note(cov.months_imported),
         years_note="、".join(str(y) for y in cov.covered_years) or "無",
         judgment_link_text=JUDGMENT_LINK_TEXT,
@@ -363,7 +378,7 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
         pdf_link=PDF_LINK_TEXT, versions="、".join(f"{k} {v}" for k, v in report.versions.items()),
         model=report.llm_model or "未使用", help=LEVEL_HELP, overview_title=OVERVIEW_TITLE,
         overview=sorted(rows, key=lambda r: (LEVEL_ORDER.index(r["level"]), r["n"])),
-        back_link=BACK_LINK_TEXT if back_link else None)
+        back_link=BACK_LINK_TEXT if back_link else None, export_link=export_link, export_text=EXPORT_TEXT)
 
 
 def write_html(report: Report, out_dir: Path) -> Path:

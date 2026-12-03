@@ -38,6 +38,7 @@ textarea::placeholder{color:var(--muted)}
 .lookup .line{display:flex;gap:10px}
 .lookup input{flex:1;min-width:0;padding:10px 12px}
 .lookup .error{margin-top:0}
+.upload{margin:14px 0 0;font-weight:600}
 </style>
 </head>
 <body>
@@ -49,11 +50,13 @@ textarea::placeholder{color:var(--muted)}
 <p class="disclaim">{{ header }}</p>
 </div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="/check" id="f">
+<form method="post" action="/check" id="f" enctype="multipart/form-data">
 <div class="sec">
 <p class="step"><span class="no">壹</span><label for="text">貼上書狀文字</label></p>
 <textarea id="text" name="text" placeholder="請貼上書狀文字（最多 50,000 字）"{% if not lookup_error %} autofocus{% endif %}>{{ text }}</textarea>
 <p class="hint">{{ text_hint }}</p>
+<p class="upload"><label for="file">{{ upload_label }}</label> <input type="file" id="file" name="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></p>
+<p class="hint">{{ upload_hint }}</p>
 </div>
 <div class="sec">
 <p class="step"><span class="no">貳</span>選擇查核範圍</p>

@@ -9,6 +9,7 @@
 .pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
 .meta{color:var(--muted);font-size:.86rem;margin:8px 0 0;font-family:var(--mono);letter-spacing:.01em}
 .back{font-weight:700;text-decoration:none;white-space:nowrap}
+.actions{display:flex;gap:24px;flex-wrap:wrap}
 p.notice{border:1px solid var(--notice);background:var(--notice-bg);padding:10px 14px;margin:16px 0;font-weight:600}
 main h2{font-size:1.35rem;margin:56px 0 0;padding-bottom:10px;border-bottom:2px solid var(--rule);display:flex;align-items:baseline;gap:14px}
 main h2 .no{font-size:.9rem;color:var(--seal);letter-spacing:.12em}
@@ -62,8 +63,9 @@ footer.site-foot p{max-width:70em}
 <body>
 {{ site_header("check", links=back_link is not none) }}
 <main><div class="wrap">
-<div class="pagehead"><div><p class="eyebrow">查核報告</p><h1>引用查核報告</h1><p class="meta">檔案：{{ r.input_file }}　產生時間：{{ r.generated_at }}</p></div>{% if back_link %}<a class="back" href="/">{{ back_link }}</a>{% endif %}</div>
+<div class="pagehead"><div><p class="eyebrow">查核報告</p><h1>引用查核報告</h1><p class="meta">檔案：{{ r.input_file }}　產生時間：{{ r.generated_at }}</p></div>{% if back_link or export_link %}<div class="actions">{% if export_link %}<a class="back" href="{{ export_link }}">{{ export_text }}</a>{% endif %}{% if back_link %}<a class="back" href="/">{{ back_link }}</a>{% endif %}</div>{% endif %}</div>
 <p class="disclaim">{{ header }}</p>
+{% if redact_note %}<p class="disclaim">{{ redact_note }}</p>{% endif %}
 {% if cap_note %}<p class="notice">{{ cap_note }}</p>{% endif %}
 {% if llm_error_note %}<p class="notice">{{ llm_error_note }}</p>{% endif %}
 

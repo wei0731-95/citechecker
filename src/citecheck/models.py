@@ -113,6 +113,7 @@ class RunStats(BaseModel):  # F3
     llm_error_message: str | None = None     # first error: exception class / HTTP status only
     input_tokens: int = 0                    # SPEC_V6 Phase 7.1: tokens actually sent (cache hits = 0)
     output_tokens: int = 0
+    redacted: int = 0                        # SPEC_V6 Phase 6.3: places masked before sending to the AI
 
 
 class StatuteCitation(BaseModel):

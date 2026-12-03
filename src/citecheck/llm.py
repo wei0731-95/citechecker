@@ -277,12 +277,30 @@ def review_client_from_env():
     return AnthropicClient(model, key)
 
 
+def type_only(error: str) -> str:
+    """'JSONDecodeError: Expecting value: line 1…' -> text before the first colon, at most 60 chars.
+
+    Parse errors can quote the model output, so the details after the colon are dropped."""
+    return error.split(":", 1)[0].split("：", 1)[0][:60]
+
+
+DEBUG_LOG_ENV = "CITECHECK_DEBUG_LOG"
+SERVE_MODE = False          # set by `citecheck serve`: model output is never logged from the web page
+
+
 def log_failure(error: str, raw: str) -> None:
-    """Keep unparseable model output for debugging (path: env CITECHECK_FAILURE_LOG)."""
+    """Record that a model answer could not be used (path: env CITECHECK_FAILURE_LOG).
+
+    SPEC_V6 6.4: only the error type and the length of the output. The output itself (it can echo
+    the brief) only with CITECHECK_DEBUG_LOG=1, and never under `citecheck serve`.
+    """
     path = os.environ.get("CITECHECK_FAILURE_LOG", "data/llm_failures.log")
+    entry = {"error": type_only(error), "raw_chars": len(raw or "")}
+    if os.environ.get(DEBUG_LOG_ENV) == "1" and not SERVE_MODE:
+        entry["error"], entry["raw"] = error[:300], (raw or "")[:3000]
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"error": error, "raw": raw[:3000]}, ensure_ascii=False) + "\n")
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except OSError:
         pass
