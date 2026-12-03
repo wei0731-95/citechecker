@@ -26,6 +26,9 @@ _CASE_YEAR = re.compile(
 _MD_INLINE = re.compile(r"\*\*|__|`")
 _MD_HEADING = re.compile(r"^([ \t]*)(#+[ \t]*)", re.M)
 _MD_BULLET = re.compile(r"^([ \t]*)([-*>] )", re.M)
+# AI-written text sometimes puts a law name in book-title marks: 《民法》第490條. Only marks directly
+# followed by an article number are dropped; 《書名》 elsewhere is left alone.
+_TITLE_MARKS = re.compile(rf"[《〈]([^《》〈〉\n]{{1,30}})[》〉](?=\s*第\s*{_NUMCH}+\s*條)")
 
 Ranges = list[tuple[int, int]]
 
@@ -97,6 +100,7 @@ def _fullwidth_to_ascii(text: str) -> str:
 def normalize_with_map(text: str) -> tuple[str, Ranges]:
     ranges: Ranges = [(i, i + 1) for i in range(len(text))]
     text, ranges = _strip_markdown_map(text, ranges)
+    text, ranges = _sub(_TITLE_MARKS, lambda m: m.group(1), text, ranges)
     text = _fullwidth_to_ascii(text)      # 1 char -> 1 char: ranges unchanged
     text = text.replace("臺", "台")        # likewise
     text, ranges = _sub(_SPACE, "", text, ranges)
