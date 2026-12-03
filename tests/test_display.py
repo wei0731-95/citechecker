@@ -70,7 +70,9 @@ JUDGMENT_ROWS = [
 def test_every_row_of_the_level_tables(c, level, text):
     assert level_of(c) == level
     lv, explanation, notes = describe(c)
-    assert (lv, explanation, notes) == (level, text, [])
+    # SPEC_V6 4.3: a judgment number not found also gets the 不公開裁判 note
+    extra = [ZH["NOTES"]["not_public"]] if c.status in (J.NOT_FOUND_IN_SCOPE, J.NOT_FOUND_CIVIL_ONLY) else []
+    assert (lv, explanation, notes) == (level, text, extra)
 
 
 def test_other_authority_is_unknown_with_its_own_wording():
@@ -83,7 +85,8 @@ def test_extra_notes_follow_the_explanation():
     _, _, notes = describe(c)
     assert notes == ["書狀沒有寫法院名稱，本工具依字別推定為最高法院。",
                      "這是一件以程序理由駁回的裁定，通常不包含最高法院對法律問題的見解。"]
-    assert describe(jd(J.NOT_FOUND_IN_SCOPE, latest_year_note=True))[2] == ["這個年度的案件可能尚未裁判或尚未公開。"]
+    assert describe(jd(J.NOT_FOUND_IN_SCOPE, latest_year_note=True))[2] == ["這個年度的案件可能尚未裁判或尚未公開。",
+                                                                         ZH["NOTES"]["not_public"]]
 
 
 def test_no_banned_wording_anywhere_in_zh():

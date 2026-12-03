@@ -306,6 +306,25 @@ def _extract_statutes(text: str, lex: Lexicon) -> list[StatuteCitation]:
     return out
 
 
+# ------------------------------------------- SPEC_V6 4.1: pre-amendment statutes
+_D = "[0-9〇○零一二三四五六七八九十百]+"
+# Measured on the 3,030 judgments: 修正前 (19), N年N月N日修正前 (10), N年修正前 (2), N年N月N日修正施行前 (2),
+# N年N月N日修正施行前之 (1); 「舊」「原」「修法前」 before a law name: 0. 「修法前」 kept for briefs.
+_PRE_AMEND = re.compile(rf"(?:(?:民國)?{_D}年(?:{_D}月(?:{_D}日)?)?)?(?:修正(?:施行)?前|修法前)(?:之|的)?$")
+
+
+def mark_pre_amendment(text: str, statutes: list[StatuteCitation]) -> None:
+    prev = None
+    for c in sorted(statutes, key=lambda x: x.span.start):
+        if _PRE_AMEND.search(text[max(0, c.span.start - 20):c.span.start]):
+            c.pre_amendment = True
+        elif prev is not None and prev.pre_amendment and c.law_name == prev.law_name and (
+                c.is_continuation or c.raw.startswith("同法")
+                or (c.raw.startswith("第") and _STAT_SEP.fullmatch(text[prev.span.end:c.span.start]))):
+            c.pre_amendment = True                 # 「修正前民法第12條、第13條」 / 「…及同法第13條」
+        prev = c
+
+
 # ------------------------------------------------------------ claim sentence
 _FILLERS = ["可資參照", "亦同此旨", "意旨", "參照", "可參"]
 _MIN_REST = 15
@@ -413,6 +432,7 @@ def extract_full(text: str, lex: Lexicon) -> ExtractResult:
                  if not any(a.span.start < j.span.end and j.span.start < a.span.end for a in others)]
     attach_claim_sentences(text, judgments)
     attach_statute_claims(text, statutes)
+    mark_pre_amendment(text, statutes)
     from .quote_check import attach_quotes
     attach_quotes(text, [*statutes, *judgments])
     return ExtractResult(statutes, judgments, warnings, others, _find_unrecognized(text, judgments, others))

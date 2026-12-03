@@ -224,7 +224,8 @@ def apply_quote_checks(statutes, judgments, con) -> None:
     """Fill quote_status / quote_similarity / quote_nearest (citations already verified)."""
     for c in statutes:
         if c.quoted_text:
-            src = c.article_text if c.status.value == "FOUND" else None
+            # a pre-amendment article is never compared with the current text (SPEC_V6 4.1)
+            src = c.article_text if c.status.value == "FOUND" and not c.pre_amendment else None
             c.quote_status, c.quote_similarity, c.quote_nearest = check_quote(c.quoted_text, src or "")
     for j in judgments:
         if not j.quoted_text:

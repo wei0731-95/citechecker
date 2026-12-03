@@ -135,6 +135,7 @@ class StatuteCitation(BaseModel):
     l2_label: StatuteL2Label = StatuteL2Label.NOT_RUN
     l2_confidence: float | None = None
     is_continuation: bool = False              # SPEC_V3 H5: "、第5項" after "民法第195條第1項"
+    pre_amendment: bool = False                # SPEC_V6 4.1: 「修正前民法第12條」 (only current text is held)
     quoted_text: str | None = None             # SPEC_V6 Phase 3: text in quotation marks next to it
     quote_status: QuoteStatus = QuoteStatus.NOT_RUN
     quote_similarity: float | None = None

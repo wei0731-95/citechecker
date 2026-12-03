@@ -143,6 +143,8 @@ ZH = {
         "FOUND:NOT_STATED": "查得到這一條。書狀沒有說明條文內容，所以沒有比對。",
         "FOUND:UNCERTAIN": "查得到這一條。本工具無法判斷書狀的說明與條文是否相符，請自行核對。",
         "FOUND:NOT_RUN": "查得到這一條。本工具只確認了條號，沒有比對書狀對條文內容的說明。",
+        "FOUND:PRE_AMENDMENT": "書狀引用的是修正前的條文。本工具只有現行條文，沒有比對內容；"
+                               "請到全國法規資料庫的「沿革」確認當時的條文。",
     },
     "JUDGMENT": {
         "NOT_FOUND_IN_SCOPE": "在最高法院民事裁判的公開資料中查不到這個字號。請到司法院裁判書系統確認字號是否正確。",
@@ -163,6 +165,15 @@ ZH = {
         "court_inferred": "書狀沒有寫法院名稱，本工具依字別推定為最高法院。",
         "procedural_dismissal": "這是一件以程序理由駁回的裁定，通常不包含最高法院對法律問題的見解。",
         "latest_year_note": "這個年度的案件可能尚未裁判或尚未公開。",
+        # SPEC_V6 4.1: L1 of a pre-amendment article is judged against the CURRENT law
+        "pre_amendment": "書狀引用的是修正前的條文，但本工具只能以現行條文判斷條號是否存在；"
+                         "修正前有、後來刪除或改了條號的條文，也會顯示為查不到。請到全國法規資料庫的「沿革」確認。",
+        # SPEC_V6 4.3 (to be confirmed by a lawyer, see docs/PROGRESS.md)
+        "not_public": "部分裁判（例如依法不公開的家事、少年事件）不在公開資料中，查不到時也可能是這個原因。",
+        # SPEC_V6 4.2 (checked against 法院組織法 §57-1 and §115, 2026-12-03; to be confirmed by a lawyer)
+        "precedent": "108 年 7 月 4 日起，最高法院判例與決議制度已由大法庭制度取代。依法院組織法第 57 條之 1，"
+                     "未停止適用的判例，效力與一般最高法院裁判相同；決議的效力請以最高法院公告為準。"
+                     "如以判例、決議作為依據，建議一併引用其原本的裁判字號與近期裁判。",
     },
     "OTHER": "本工具無法查核這一類依據，請自行確認。",
     "ROLE": {
@@ -196,7 +207,7 @@ _STATUTE_LEVEL = {
     "SUBPARAGRAPH_NOT_FOUND": "check", "ARTICLE_DELETED": "notice", "LAW_REPEALED": "notice",
     "LAW_NAME_UNCERTAIN": "unknown", "LAW_OUT_OF_SCOPE": "unknown", "UNRESOLVED_REF": "unknown",
     "FOUND:NOT_IN_FORCE": "notice", "FOUND:MISMATCH": "notice", "FOUND:MATCHES": "ok",
-    "FOUND:NOT_STATED": "ok", "FOUND:UNCERTAIN": "ok", "FOUND:NOT_RUN": "ok",
+    "FOUND:NOT_STATED": "ok", "FOUND:UNCERTAIN": "ok", "FOUND:NOT_RUN": "ok", "FOUND:PRE_AMENDMENT": "ok",
 }
 _JUDGMENT_LEVEL = {
     "NOT_FOUND_IN_SCOPE": "check", "NOT_FOUND_CIVIL_ONLY": "notice", "DATA_NOT_COVERED": "unknown",
@@ -212,6 +223,8 @@ def _key(c) -> str:
     if status != "FOUND":
         return status
     if c.type == "STATUTE":
+        if c.pre_amendment:
+            return "FOUND:PRE_AMENDMENT"
         return "FOUND:NOT_IN_FORCE" if c.not_in_force_note else f"FOUND:{c.l2_label.value}"
     return f"FOUND:{c.l2_label.value}"
 
@@ -219,14 +232,22 @@ def _key(c) -> str:
 def describe(c) -> tuple[str, str, list[str]]:
     """(level, explanation, extra notes) for one citation (SPEC_V2 11.2 / 11.3 / 11.4)."""
     if isinstance(c, OtherAuthority):
-        return "unknown", ZH["OTHER"], []
+        return "unknown", ZH["OTHER"], [ZH["NOTES"]["precedent"]] if c.kind == "決議" else []
     key = _key(c)
     if c.type == "STATUTE":
         level, text, notes = _STATUTE_LEVEL[key], ZH["STATUTE"][key], []
+        if c.pre_amendment and c.status.value != "FOUND":
+            notes.append(ZH["NOTES"]["pre_amendment"])
+            if level == "check":
+                level = "notice"          # an old article that no longer exists is normal, not a red flag
     else:
         notes = [ZH["NOTES"][n] for n in ("court_inferred", "procedural_dismissal", "latest_year_note")
                  if getattr(c, n)]
         level, text = _JUDGMENT_LEVEL[key], ZH["JUDGMENT"][key]
+        if c.status in (JudgmentStatus.NOT_FOUND_IN_SCOPE, JudgmentStatus.NOT_FOUND_CIVIL_ONLY):
+            notes.append(ZH["NOTES"]["not_public"])
+        if c.doc_kind in ("判例", "決議"):
+            notes.append(ZH["NOTES"]["precedent"])
     note = quote_note(c)
     if note:
         notes.append(note)

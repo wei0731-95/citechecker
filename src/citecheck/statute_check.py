@@ -157,7 +157,7 @@ _LABEL = {StatuteRelation.CONSISTENT: StatuteL2Label.MATCHES,
 
 def eligible_for_l2(c: StatuteCitation) -> bool:
     return (c.status == StatuteStatus.FOUND and c.law_name in STATUTE_DEEP_CHECK_LAWS
-            and not c.not_in_force_note)
+            and not c.not_in_force_note and not c.pre_amendment)
 
 
 def apply_statute_l2(statutes: list[StatuteCitation], client, stats=None) -> None:
