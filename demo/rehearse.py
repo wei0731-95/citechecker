@@ -1,9 +1,9 @@
-"""Offline rehearsal of the three demo briefs through the web page (SPEC_V6 Phase 8.2).
+"""Offline rehearsal of the four demo briefs through the web page (SPEC_V6 Phase 8.2).
 
 Run from the project root, with no network, after `prewarm`:
     docker run --rm --network none -v "${PWD}:/app" -w /app -e CITECHECK_OFFLINE=1 -e CITECHECK_MODEL=gpt-6-luna citecheck python demo/rehearse.py
 
-Starts `citecheck serve` inside the container, posts A and B as pasted text and C as the Word file (with
+Starts `citecheck serve` inside the container, posts A, B and D as pasted text and C as the Word file (with
 the AI step ticked), and checks: 0 API calls, no cache miss, and the Word download has its comments.
 Exit code 0 = ready to present.
 """
@@ -30,7 +30,7 @@ try:
         return urllib.request.urlopen(req).read().decode("utf-8")
 
     ok = True
-    for name, kind in (("A_AI寫的書狀", "txt"), ("B_原審見解", "txt"), ("C_正常書狀", "docx")):
+    for name, kind in (("A_AI寫的書狀", "txt"), ("B_原審見解", "txt"), ("C_正常書狀", "docx"), ("D_AI原文未改寫", "txt")):
         if kind == "txt":
             # a browser sends the textarea with CRLF line breaks
             html = post(text=open(f"demo/{name}.txt", encoding="utf-8").read().replace("\n", "\r\n"))

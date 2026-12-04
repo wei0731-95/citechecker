@@ -93,8 +93,9 @@ def verify_judgment(c: JudgmentCitation, con: sqlite3.Connection, lex: Lexicon) 
     if many and c.doc_kind:
         rows = [r for r in rows if r[1] == c.doc_kind]
     if len(rows) == 1:                                      # 3
-        jid, _, pdf_url, full_text, dismissal = rows[0]
+        jid, kind, pdf_url, full_text, dismissal = rows[0]
         c.status = JudgmentStatus.FOUND
+        c.found_doc_kind = kind
         c.jid, c.pdf_url, c.procedural_dismissal = jid, pdf_url, bool(dismissal)
         c.main_text = main_text_of(con, jid)
         return c

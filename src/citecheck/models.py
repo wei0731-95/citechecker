@@ -173,6 +173,7 @@ class JudgmentCitation(BaseModel):
     pdf_url: str | None = None                                         # A9
     main_text: str | None = None                                       # section 11
     procedural_dismissal: bool = False                                 # C3
+    found_doc_kind: str | None = None          # 判決／裁定 of the judgment found (the brief may say otherwise)
     latest_year_note: bool = False                                     # A3
     similar: list[SimilarJudgment] = Field(default_factory=list)       # G
     quoted_text: str | None = None             # SPEC_V6 Phase 3: text in quotation marks next to it

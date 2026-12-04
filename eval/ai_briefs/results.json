@@ -11,7 +11,7 @@
       "fake_in_covered_red": 0,
       "fake_not_covered": 3,
       "real_flagged_red": 0,
-      "real_in_covered": 0,
+      "real_in_covered": 1,
       "fake_self_said_exist": 0,
       "fake_self_answered": 3,
       "out_of_scope": 0
@@ -57,7 +57,7 @@
     "fake_in_covered_red": 0,
     "fake_not_covered": 3,
     "real_flagged_red": 0,
-    "real_in_covered": 0,
+    "real_in_covered": 1,
     "fake_self_said_exist": 0,
     "fake_self_answered": 3,
     "out_of_scope": 3

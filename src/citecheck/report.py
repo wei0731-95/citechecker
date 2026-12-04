@@ -176,6 +176,7 @@ ZH = {
         "court_inferred": "書狀沒有寫法院名稱，本工具依字別推定為最高法院。",
         "procedural_dismissal": "這是一件以程序理由駁回的裁定，通常不包含最高法院對法律問題的見解。",
         "latest_year_note": "這個年度的案件可能尚未裁判或尚未公開。",
+        "kind_differs": "書狀寫的是「{written}」，但這個字號在資料中是「{found}」。",
         # SPEC_V6 4.1: L1 of a pre-amendment article is judged against the CURRENT law
         "pre_amendment": "書狀引用的是修正前的條文，但本工具只能以現行條文判斷條號是否存在；"
                          "修正前有、後來刪除或改了條號的條文，也會顯示為查不到。請到全國法規資料庫的「沿革」確認。",
@@ -261,6 +262,9 @@ def describe(c) -> tuple[str, str, list[str]]:
             notes.append(ZH["NOTES"]["not_public"])
         if c.doc_kind in ("判例", "決議"):
             notes.append(ZH["NOTES"]["precedent"])
+        if (c.status == JudgmentStatus.FOUND and c.doc_kind in ("判決", "裁定") and c.found_doc_kind
+                and c.found_doc_kind != c.doc_kind):
+            notes.append(ZH["NOTES"]["kind_differs"].format(written=c.doc_kind, found=c.found_doc_kind))
     note = quote_note(c)
     if note:
         notes.append(note)
@@ -364,7 +368,7 @@ def render_html(report: Report, today: date | None = None, back_link: bool = Fal
                 row["context"] = f"（{c.law_name}第{a}條{'之' + b if b else ''}）"
         elif row["kind"] == "JUDGMENT":
             row.update(court=c.court, year=c.year, case_word=c.case_word, case_no=c.case_no,
-                       doc_kind=c.doc_kind, jid=c.jid, pdf_url=c.pdf_url, main_text=c.main_text,
+                       doc_kind=c.found_doc_kind or c.doc_kind, jid=c.jid, pdf_url=c.pdf_url, main_text=c.main_text,
                        claim_sentence=c.claim_sentence, evidence=c.l2_evidence, similar=c.similar,
                        judgment_link=bool(c.status == JudgmentStatus.FOUND and c.jid
                                           and c.jid in (judgment_link_jids or ())))

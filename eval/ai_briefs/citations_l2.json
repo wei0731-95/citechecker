@@ -9,9 +9,9 @@
   "word": "台上",
   "no": 2470,
   "doc_kind": "判決",
-  "status": "DATA_NOT_COVERED",
-  "level": "unknown",
-  "l2": "NOT_RUN"
+  "status": "FOUND",
+  "level": "notice",
+  "l2": "NOT_IN_JUDGMENT"
  },
  {
   "file": "gpt-4o-2024-11-20__02.json",
